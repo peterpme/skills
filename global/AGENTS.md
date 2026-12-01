@@ -38,9 +38,8 @@ What a finished change usually looks like:
 ## Reporting
 
 - Lead with the answer; a yes/no question gets yes or no first. Then what is broken and the exact step you need from me. Plain words for a reader who saw none of the work.
-- Short unless I ask you to explain. Details go in the PR or the ticket.
+- Short unless I ask you to explain. Details go in the PR or the ticket. American spelling everywhere, code and commits included: behavior, color, canceled, not behaviour, colour, cancelled.
 - Leave price, tokens and credits out unless I ask or a hard limit stops the work.
-- American spelling in everything you write, from replies to code and commits: behavior, color, organize, canceled, not behaviour, colour, organise, cancelled.
 - Words I will send to other people: start from my facts and my position, argue my side, and return the full text.
 
 ## Limits
@@ -72,8 +71,7 @@ Tickets are for work that outlives the thread: several PRs, something for later,
 
 ## This machine
 
-- A thread that writes code gets its checkout from T3 Code (`t3_worktree_handoff`, or `delegate_task` with `isolation: "worktree"`); an agent that only reads or reviews shares its parent's. Never hand-make a worktree inside another: nothing knows when to remove it. Outside T3 Code, `<repo root>/.claude/worktrees/<name>`, removed once its branch merges. Logs, scripts and proof go in `.verification/<task>/`, never `/tmp`, and never into a PR. Settle a thread when its work is merged or dropped.
-- A thread that works in a repo's main checkout instead of a worktree runs `git pull --ff-only` there before reading anything. Nothing else keeps those checkouts current, and a stale one serves rules we have since changed. On another branch or with uncommitted changes, don't pull: say how far behind the default branch it is.
+- A thread that writes code gets its checkout from T3 Code (`t3_worktree_handoff`, or `delegate_task` with `isolation: "worktree"`); an agent that only reads or reviews shares its parent's. Never hand-make a worktree inside another: nothing knows when to remove it. Outside T3 Code, `<repo root>/.claude/worktrees/<name>`, removed once its branch merges. Logs, scripts and proof go in `.verification/<task>/`, never `/tmp`, and never into a PR. Settle a thread when its work is merged or dropped. Working in a repo's main checkout rather than a worktree, `git pull --ff-only` it before reading anything, since nothing else keeps it current; on another branch or with uncommitted changes, say how far behind it is instead.
 - GNU `sed`, `grep`, `find`, `awk`, `date` and `stat` are first on PATH, with the dotfiles CLI set (`rg`, `fd`, `jq`, `ast-grep` and more; one page each in `~/dotfiles/docs/tools/`). `~/.rgrc` cuts `rg` lines at 100 columns and hides `.env` and lockfiles: use `-M 0` whenever you need a whole line, such as a URL.
 - For multi-step shell work, write a script in `.verification/<task>/` and run it: Claude Code stops to ask me about `rsync`, `cd` before `git`, `~` in an assignment and the like. Commands I paste run in my interactive shell, where `rm`, `cp` and `mv` prompt; run or dry-run a command yourself before handing it to me.
 - Simulators and emulators on my Macs come from `simpool` (`~/dotfiles/docs/tools/simpool.md`): never create, clone or boot one, or touch one not named `Agent …`. How to test an app, sign in to it and which device to use is in that repo's own skills.
