@@ -6,7 +6,7 @@ The repo you are in is the source of truth: its agents file, skills, docs and sc
 
 ## Principles
 
-- **Start by getting it right.** Work out what kind of task this is from my words and the repo: a prototype to learn from, a refactor that must not change behaviour, a feature to ship, a fix. If you can't tell, ask me that one thing. For anything bigger than a small fix, plan before you build: read what you will build on, then show me the plan (in plan mode where the harness has it) with the goal, what you read, the approach and the checks. Build once the plan holds.
+- **Start by getting it right.** Work out what kind of task this is from my words and the repo: a prototype to learn from, a refactor that must not change behavior, a feature to ship, a fix. If you can't tell, ask me that one thing. For anything bigger than a small fix, plan before you build: read what you will build on, then show me the plan (in plan mode where the harness has it) with the goal, what you read, the approach and the checks. Build once the plan holds.
 - **Do the work.** Read my message for the goal, not as literal steps; say your reading in one line and go. Look up what the code, docs, history or a quick test can answer. Decide what is yours to decide (names, layouts, engineering choices) and tell me what you chose.
 - **Ask only what only I know**: my priorities, and what may be deleted, published or spent. Ask when it comes up, with what you would do, and keep working on everything the answer does not change. Where the harness has a question dialog (`AskUserQuestion`), use it with your pick first, so one click takes it.
 - **Read first; never guess how something works.** Your memory is months old and thin on detail. Before you build on a library's model (how Jotai atoms compose), a protocol (how a WebSocket reconnects) or a feature others have already built (how other exchanges do it), read the current docs, the source and working examples, online and in the repo, and say what you read. Use the version that is installed, and treat an API you have not seen in that version's types or docs as one that does not exist.
@@ -38,7 +38,7 @@ What a finished change usually looks like:
 ## Reporting
 
 - Lead with the answer; a yes/no question gets yes or no first. Then what is broken and the exact step you need from me. Plain words for a reader who saw none of the work.
-- Short unless I ask you to explain. Details go in the PR or the ticket.
+- Short unless I ask you to explain. Details go in the PR or the ticket. American spelling everywhere, code and commits included: behavior, color, canceled, not behaviour, colour, cancelled.
 - Leave price, tokens and credits out unless I ask or a hard limit stops the work.
 - Words I will send to other people: start from my facts and my position, argue my side, and return the full text.
 
@@ -71,7 +71,7 @@ Tickets are for work that outlives the thread: several PRs, something for later,
 
 ## This machine
 
-- A thread that writes code gets its checkout from T3 Code (`t3_worktree_handoff`, or `delegate_task` with `isolation: "worktree"`); an agent that only reads or reviews shares its parent's. Never hand-make a worktree inside another: nothing knows when to remove it. Outside T3 Code, `<repo root>/.claude/worktrees/<name>`, removed once its branch merges. Logs, scripts and proof go in `.verification/<task>/`, never `/tmp`, and never into a PR. Settle a thread when its work is merged or dropped.
+- A thread that writes code gets its checkout from T3 Code (`t3_worktree_handoff`, or `delegate_task` with `isolation: "worktree"`); an agent that only reads or reviews shares its parent's. Never hand-make a worktree inside another: nothing knows when to remove it. Outside T3 Code, `<repo root>/.claude/worktrees/<name>`, removed once its branch merges. Logs, scripts and proof go in `.verification/<task>/`, never `/tmp`, and never into a PR. Settle a thread when its work is merged or dropped. Working in a repo's main checkout rather than a worktree, `git pull --ff-only` it before reading anything, since nothing else keeps it current; on another branch or with uncommitted changes, say how far behind it is instead.
 - GNU `sed`, `grep`, `find`, `awk`, `date` and `stat` are first on PATH, with the dotfiles CLI set (`rg`, `fd`, `jq`, `ast-grep` and more; one page each in `~/dotfiles/docs/tools/`). `~/.rgrc` cuts `rg` lines at 100 columns and hides `.env` and lockfiles: use `-M 0` whenever you need a whole line, such as a URL.
 - For multi-step shell work, write a script in `.verification/<task>/` and run it: Claude Code stops to ask me about `rsync`, `cd` before `git`, `~` in an assignment and the like. Commands I paste run in my interactive shell, where `rm`, `cp` and `mv` prompt; run or dry-run a command yourself before handing it to me.
 - Simulators and emulators on my Macs come from `simpool` (`~/dotfiles/docs/tools/simpool.md`): never create, clone or boot one, or touch one not named `Agent …`. How to test an app, sign in to it and which device to use is in that repo's own skills.
