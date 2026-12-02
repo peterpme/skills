@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Runs scripts/sync-skills.mjs against a throwaway home (SKILLS_HOME) holding stale and
+# unrelated links, then checks what is left: expected next to actual. Exits 1 on any disagreement.
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/../.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+home=$work/home
+fail=0
+
+mkdir -p "$home/.pi/agent/skills" "$home/.claude/skills" "$home/.agents/skills" "$work/third-party/use-railway" "$work/elsewhere"
+touch "$work/third-party/use-railway/SKILL.md"
+
+# Links sync must remove: dangling, and pointing into the repo or into a skills folder it manages.
+ln -s "$repo/deleted-skill" "$home/.pi/agent/skills/deleted-skill"
+ln -s "$repo/deleted-skill" "$home/.claude/skills/deleted-skill"
+ln -s "$home/.agents/skills/finish-task" "$home/.pi/agent/skills/finish-task"
+ln -s "../../.agents/skills/gone-relative" "$home/.claude/skills/gone-relative"
+# Left alone: dangling but pointing elsewhere, live links elsewhere, a live link into the repo
+# that is not a skill, and real directories (even one named like a deleted skill).
+ln -s "$work/missing/third-party-gone" "$home/.pi/agent/skills/third-party-gone"
+ln -s "$work/third-party/use-railway" "$home/.claude/skills/use-railway"
+ln -s "$repo/README.md" "$home/.claude/skills/live-non-skill"
+mkdir -p "$home/.pi/agent/skills/real-dir-deleted-skill" "$home/.claude/skills/synced"
+touch "$home/.pi/agent/skills/real-dir-deleted-skill/SKILL.md"
+ln -s "$repo/deleted-skill" "$home/.claude/skills/synced/deleted-skill"  # nested: not a managed folder itself
+
+out=$(SKILLS_HOME=$home node "$repo/scripts/sync-skills.mjs" 2>&1)
+code=$?
+[[ $code == 0 ]] || { echo "sync exited $code"; echo "$out" | sed 's/^/    /'; exit 1; }
+
+check() { # name expect(gone|kept) path
+  local name=$1 expect=$2 path=$3 actual=kept
+  [[ -e $path || -L $path ]] || actual=gone
+  local ok=yes
+  [[ $expect == "$actual" ]] || { ok=NO; fail=1; }
+  printf '%-56s expect %-4s actual %-4s %s\n' "$name" "$expect" "$actual" "$ok"
+}
+printf '%-56s\n' case
+check "dangling link into repo (pi)"                 gone "$home/.pi/agent/skills/deleted-skill"
+check "dangling link into repo (claude)"             gone "$home/.claude/skills/deleted-skill"
+check "dangling link into managed ~/.agents/skills"  gone "$home/.pi/agent/skills/finish-task"
+check "dangling relative link into managed folder"   gone "$home/.claude/skills/gone-relative"
+check "dangling link pointing elsewhere"             kept "$home/.pi/agent/skills/third-party-gone"
+check "live third-party link"                        kept "$home/.claude/skills/use-railway"
+check "live link into repo that is not a skill"      kept "$home/.claude/skills/live-non-skill"
+check "real directory named like a deleted skill"    kept "$home/.pi/agent/skills/real-dir-deleted-skill"
+check "link inside a nested real directory"          kept "$home/.claude/skills/synced/deleted-skill"
+check "current skill still linked"                   kept "$home/.pi/agent/skills/tldr"
+exit $fail
