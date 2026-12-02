@@ -41,6 +41,8 @@ jobs:
         run: tests/scheduled-models/run
       - name: pr-dupes cases
         run: tests/pr-dupes/run
+      - name: sync-skills cases
+        run: tests/sync-skills/run
       - name: disk-clean cases
         run: tests/disk-clean/run
       - name: disk-clean low-disk cases

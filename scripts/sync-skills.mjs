@@ -1,4 +1,4 @@
-import { readdir, lstat, mkdir, readFile, rename, realpath, stat as fsStat, symlink, writeFile } from "node:fs/promises";
+import { readdir, lstat, mkdir, readFile, readlink, rename, realpath, stat as fsStat, symlink, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,6 +68,25 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
   const source = join(root, entry.name);
   if (!(await stat(join(source, "SKILL.md")))?.isFile()) continue;
   for (const destination of active) await link(source, join(destination, entry.name), "dir");
+}
+
+// A deleted skill leaves its link behind in every folder above. Remove a symlink there only when its
+// target no longer exists and lies inside this repo or inside one of these folders (pi's links
+// to ~/.agents/skills, which holds copies); anything else, such as a third-party skill's link,
+// and any real directory stays untouched.
+const managed = active.map((destination) => join(home, destination));
+const owned = [...new Set([root, await realpath(root), ...managed])];
+const inside = (path, dir) => path === dir || path.startsWith(`${dir}/`);
+for (const folder of managed) {
+  for (const entry of await readdir(folder, { withFileTypes: true }).catch(() => [])) {
+    if (!entry.isSymbolicLink()) continue;
+    const path = join(folder, entry.name);
+    if (await fsStat(path).then(() => true, () => false)) continue; // fsStat follows the link: it resolves, so keep it
+    const target = resolve(folder, await readlink(path));
+    if (!owned.some((dir) => inside(target, dir))) continue;
+    await unlink(path);
+    console.log(`Removed dangling ${path} -> ${target}`);
+  }
 }
 
 for (const [file, targets] of Object.entries(globalFiles)) {

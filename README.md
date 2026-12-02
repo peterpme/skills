@@ -18,6 +18,7 @@ Personal agent skills. One folder per skill at the repository root.
 - [skill-scout](skill-scout/SKILL.md): Daily read of this machine's T3 threads; Peter's corrections go verbatim into the private home ledger's feedback file, and recurring friction and the shell commands that cost agents the most output become finding issues there, never an open PR. `bin/feedback` is the helper every agent uses to record a correction.
 - LLP, Charlie Cheever's Linked Literate Programming (numbered docs in `llp/`, `@ref` pointers in code), copied verbatim from [ccheever/llp](https://github.com/ccheever/llp) v0.5.2 (MIT; `source:` in each frontmatter), except the `description:` lines of all but llp-review, which were tuned for triggering (home#160). Update with `/llp-adopt update` and keep those lines when it shows them in the diff. The pointers are for every task; the review loop is reserved for work where a mistake is expensive (`orchestrate`, "LLP"). [llp-orient](llp-orient/SKILL.md) loads the docs covering a task; [llp-create](llp-create/SKILL.md) writes the next numbered doc; [llp-adopt](llp-adopt/SKILL.md) brings LLP to a repo (scaffold or retrofit); [llp-maintain](llp-maintain/SKILL.md) finds doc and code drift; [llp-review](llp-review/SKILL.md) runs a recorded review; [llp-super-refine](llp-super-refine/SKILL.md) loops reviews from two model families until both say ready; [llp-ship](llp-ship/SKILL.md) plans, builds and delivers tasks end to end.
 - [library](library/SKILL.md): Add a book, paper or post to the reading library: save the original, record the source, build the searchable copy, read it, write the brief, link it into the study guide. Written files live in `home/docs/library/`.
+- [agent-cdp](agent-cdp/SKILL.md): Inspect a React Native app's JS runtime (console, network, eval, heap, CPU) through Metro with `agent-cdp`; points at the docs the package ships and the path to read them from when the CLI cannot find them.
 - [bambu-p2s](bambu-p2s/SKILL.md): Set up, slice and send prints in Bambu Studio for a Bambu Lab P2S: profiles, orientation, supports, brims, time estimates, AMS mapping.
 
 The repo also holds the global agent instructions (`global/AGENTS.md`) and agent helper commands (`bin/`).
@@ -35,7 +36,7 @@ cd ~/skills && npm run setup
 
 Edits are live through the symlinks. A merged PR reaches every machine within 30 minutes. `git pull` automatically links new skills after a merge or rebase. Run `npm run sync` to sync manually. If a destination already contains a different folder or link, sync moves it to `~/.local/state/personal-skills/backups/` before linking; it does not delete those files.
 
-Sync links only from the main checkout: run from a linked git worktree it does nothing, so a branch under review never becomes what the harnesses read. Hooks need Node on your PATH. A failed sync leaves the Git update in place; fix the reported error and run `npm run sync`. Hooks do not remove links for deleted skills. To remove one, delete its links from the global skill folders.
+Sync links only from the main checkout: run from a linked git worktree it does nothing, so a branch under review never becomes what the harnesses read. Hooks need Node on your PATH. A failed sync leaves the Git update in place; fix the reported error and run `npm run sync`. Sync also removes the links a deleted skill leaves behind: a symlink in a skill folder it manages whose target no longer exists and lies inside this repo or inside one of those folders. Real directories and links pointing anywhere else (a third-party skill's) are never touched. The pull hooks run sync, so a merged deletion cleans up on every machine. `tests/sync-skills/run` replays the cases and runs in CI.
 
 ## Change a skill
 
@@ -45,7 +46,7 @@ Sync links only from the main checkout: run from a linked git worktree it does n
 
 The repo has one version for all skills. To see what changed in one skill, run `git log -- <name>/`.
 
-To remove a skill, delete its folder and its links from the global skill folders listed in `scripts/sync-skills.mjs`.
+To remove a skill, delete its folder; the next sync (the pull hooks run it) removes its links.
 
 ### Evals
 
