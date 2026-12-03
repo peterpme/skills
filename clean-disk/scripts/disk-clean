@@ -1130,7 +1130,7 @@ def exact_cache(r):
 # Big, but not regenerable or not ours to drop: sized for the report, never deleted.
 PETER_DECIDES = [
     ("~/.mtplx", "local LLM models and session bank"),
-    ("~/Library/Developer/CoreSimulator/Devices", "iOS simulators (simpool leases them)"),
+    ("~/Library/Developer/CoreSimulator/Devices", "iOS simulators (T3 Code's device tools use them)"),
     ("~/.t3/scratch", "T3 scratch-thread folders (thread output, clones)"),
 ]
 

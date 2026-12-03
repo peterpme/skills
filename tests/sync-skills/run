@@ -9,7 +9,7 @@ trap 'rm -rf "$work"' EXIT
 home=$work/home
 fail=0
 
-mkdir -p "$home/.pi/agent/skills" "$home/.claude/skills" "$home/.agents/skills" "$work/third-party/use-railway" "$work/elsewhere"
+mkdir -p "$home/.local/bin" "$home/.pi/agent/skills" "$home/.claude/skills" "$home/.agents/skills" "$work/third-party/use-railway" "$work/elsewhere"
 touch "$work/third-party/use-railway/SKILL.md"
 
 # Links sync must remove: dangling, and pointing into the repo or into a skills folder it manages.
@@ -17,11 +17,14 @@ ln -s "$repo/deleted-skill" "$home/.pi/agent/skills/deleted-skill"
 ln -s "$repo/deleted-skill" "$home/.claude/skills/deleted-skill"
 ln -s "$home/.agents/skills/finish-task" "$home/.pi/agent/skills/finish-task"
 ln -s "../../.agents/skills/gone-relative" "$home/.claude/skills/gone-relative"
+ln -s "$repo/bin/deleted-command" "$home/.local/bin/deleted-command"
 # Left alone: dangling but pointing elsewhere, live links elsewhere, a live link into the repo
 # that is not a skill, and real directories (even one named like a deleted skill).
 ln -s "$work/missing/third-party-gone" "$home/.pi/agent/skills/third-party-gone"
 ln -s "$work/third-party/use-railway" "$home/.claude/skills/use-railway"
 ln -s "$repo/README.md" "$home/.claude/skills/live-non-skill"
+ln -s "$work/missing/other-tool" "$home/.local/bin/other-tool"
+ln -s "$repo/deleted-skill" "$home/.local/bin/not-from-bin"
 mkdir -p "$home/.pi/agent/skills/real-dir-deleted-skill" "$home/.claude/skills/synced"
 touch "$home/.pi/agent/skills/real-dir-deleted-skill/SKILL.md"
 ln -s "$repo/deleted-skill" "$home/.claude/skills/synced/deleted-skill"  # nested: not a managed folder itself
@@ -47,5 +50,9 @@ check "live third-party link"                        kept "$home/.claude/skills/
 check "live link into repo that is not a skill"      kept "$home/.claude/skills/live-non-skill"
 check "real directory named like a deleted skill"    kept "$home/.pi/agent/skills/real-dir-deleted-skill"
 check "link inside a nested real directory"          kept "$home/.claude/skills/synced/deleted-skill"
+check "dangling ~/.local/bin link into bin/"         gone "$home/.local/bin/deleted-command"
+check "dangling ~/.local/bin link elsewhere"         kept "$home/.local/bin/other-tool"
+check "dangling ~/.local/bin link outside bin/"      kept "$home/.local/bin/not-from-bin"
+check "current command still linked"                 kept "$home/.local/bin/pr-threads"
 check "current skill still linked"                   kept "$home/.pi/agent/skills/bro"
 exit $fail

@@ -75,19 +75,21 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
 // to ~/.agents/skills, which holds copies); anything else, such as a third-party skill's link,
 // and any real directory stays untouched.
 const managed = active.map((destination) => join(home, destination));
-const owned = [...new Set([root, await realpath(root), ...managed])];
 const inside = (path, dir) => path === dir || path.startsWith(`${dir}/`);
-for (const folder of managed) {
-  for (const entry of await readdir(folder, { withFileTypes: true }).catch(() => [])) {
-    if (!entry.isSymbolicLink()) continue;
-    const path = join(folder, entry.name);
-    if (await fsStat(path).then(() => true, () => false)) continue; // fsStat follows the link: it resolves, so keep it
-    const target = resolve(folder, await readlink(path));
-    if (!owned.some((dir) => inside(target, dir))) continue;
-    await unlink(path);
-    console.log(`Removed dangling ${path} -> ${target}`);
+async function pruneDangling(folders, owned) {
+  for (const folder of folders) {
+    for (const entry of await readdir(folder, { withFileTypes: true }).catch(() => [])) {
+      if (!entry.isSymbolicLink()) continue;
+      const path = join(folder, entry.name);
+      if (await fsStat(path).then(() => true, () => false)) continue; // fsStat follows the link: it resolves, so keep it
+      const target = resolve(folder, await readlink(path));
+      if (!owned.some((dir) => inside(target, dir))) continue;
+      await unlink(path);
+      console.log(`Removed dangling ${path} -> ${target}`);
+    }
   }
 }
+await pruneDangling(managed, [...new Set([root, await realpath(root), ...managed])]);
 
 for (const [file, targets] of Object.entries(globalFiles)) {
   for (const destination of targets) await link(join(root, file), destination, "file");
@@ -97,6 +99,8 @@ for (const [file, targets] of Object.entries(globalFiles)) {
 for (const entry of await readdir(join(root, "bin"), { withFileTypes: true })) {
   if ((entry.isFile() || entry.isSymbolicLink()) && !entry.name.startsWith(".")) await link(join(root, "bin", entry.name), join(".local/bin", entry.name), "file");
 }
+// A deleted command leaves its ~/.local/bin link dangling; remove it when it pointed into bin/ here.
+await pruneDangling([join(home, ".local/bin")], [...new Set([join(root, "bin"), join(await realpath(root), "bin")])]);
 
 // Claude Code hooks from bin/, registered in the settings.json of every Claude Code config dir on
 // the machine: ~/.claude, any ~/.claude<n> (a second config dir) and
