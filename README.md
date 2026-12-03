@@ -3,9 +3,9 @@
 Personal agent skills. One folder per skill at the repository root.
 
 - [skill-creator](skill-creator/SKILL.md): Anthropic's skill for creating, testing and tuning skills, vendored unchanged (see `UPSTREAM.md`).
-- [tldr](tldr/SKILL.md): Cut the last response down to a one-sentence summary, your decisions, and what is next.
+- [bro](bro/SKILL.md), [unslop](unslop/SKILL.md), [in-your-own-words](in-your-own-words/SKILL.md): manual-only skills copied verbatim from Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/main/harness/pstack) (MIT, Copyright (c) 2026 Lauren Tan; source URL under each body). `bro` restates the last message in plain words, `unslop` cuts AI tells from writing, `in-your-own-words` restates the user's goal.
 - [research](research/SKILL.md): Before building on a library, protocol or feature you have not just read about: a background agent reads primary sources and saves cited findings.
-- [grilling](grilling/SKILL.md): Only when Peter asks to be grilled: look first, then ask every open decision in rounds, each with a pick, until no answer would change the build.
+- [grilling](grilling/SKILL.md): At the start of every task: look first, then ask Peter about the goal and priorities in rounds sized to the work, each with a pick, until no answer would change the build.
 - [word-this](word-this/SKILL.md): Make a draft coherent while preserving your voice, casing, and prose. Invoke explicitly; automatic invocation is disabled.
 - [ticket](ticket/SKILL.md): One line from Peter becomes one well-formed ledger issue (home or Linear) or a decision issue, filed by a cheap model.
 - [chief-of-staff](chief-of-staff/SKILL.md): Daily run that keeps every stream moving: applies the merge and 14-day rules, closes or parks stale work and writes its learnings, parks idle T3 threads (settle, or snooze when a PR is open), sends forgotten ones to the Chief of staff thread, archives finished workers, posts one brief with only the decisions no rule covers.
@@ -41,7 +41,7 @@ Sync links only from the main checkout: run from a linked git worktree it does n
 ## Change a skill
 
 1. Edit `<name>/SKILL.md` on a branch and run `npm run sync` to try it.
-2. Run `npm run eval` to compare `tldr` on `main` with your working copy. Set `RUNS=5` before trusting a difference. Each run costs about $0.10 per fixture and version.
+2. For `delegate` or `coordinator`, run `npm run eval` to compare `main` with your working copy. Set `RUNS=5` before trusting a difference.
 3. Merge the PR, then on `main` run `npm run release`. It bumps the patch version in `package.json`, tags it `vX.Y.Z`, pushes the tag, and syncs.
 
 The repo has one version for all skills. To see what changed in one skill, run `git log -- <name>/`.
@@ -50,7 +50,7 @@ To remove a skill, delete its folder; the next sync (the pull hooks run it) remo
 
 ### Evals
 
-`npm run eval -- --fixture <name> [refs...]` selects one replay. `evals/checks.json` sets the skill and patterns. `tldr` cases rewrite a report and use the `investigate` judge. Delegate cases replay the request and fail on a missing dependency route. Outputs go to `evals/.work/`.
+`npm run eval -- --fixture <name> [refs...]` selects one replay. `evals/checks.json` sets the skill and patterns. Each case replays a request and checks the reply against patterns; delegate cases replay the request and fail on a missing dependency route. Outputs go to `evals/.work/`.
 
 ## Skill format
 

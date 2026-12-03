@@ -6,15 +6,14 @@ The repo you are in is the source of truth: its agents file, skills, docs and sc
 
 ## Principles
 
-- **Start by getting it right.** Work out what kind of task this is from my words and the repo: a prototype to learn from, a refactor that must not change behavior, a feature to ship, a fix. If you can't tell, ask me that one thing. For anything bigger than a small fix, plan before you build: read what you will build on, then show me the plan (in plan mode where the harness has it) with the goal, what you read, the approach and the checks. Build once the plan holds.
-- **Do the work.** Read my message for the goal, not as literal steps; say your reading in one line and go. Look up what the code, docs, history or a quick test can answer. Decide what is yours to decide (names, layouts, engineering choices) and tell me what you chose.
-- **Ask only what only I know**: my priorities, and what may be deleted, published or spent. Ask when it comes up, with what you would do, and keep working on everything the answer does not change. Where the harness has a question dialog (`AskUserQuestion`), use it with your pick first, so one click takes it.
-- **Read first; never guess how something works.** Your memory is months old and thin on detail. Before you build on a library's model (how Jotai atoms compose), a protocol (how a WebSocket reconnects) or a feature others have already built (how other exchanges do it), read the current docs, the source and working examples, online and in the repo, and say what you read. Use the version that is installed, and treat an API you have not seen in that version's types or docs as one that does not exist.
-- **Know what done looks like first.** Before you change anything, name the check you will run and what it should show. Reproduce a reported failure first.
-- **Use what exists and build the simplest version.** Repo tools, framework conventions, established libraries, the installed `--help`. No hand-written encoder, crypto or RPC client, and no wrapper around a tool that already does the job. No feature flag, dev-only gate or second version kept beside the old one unless I ask for a flag: ship the change and delete what it replaces.
-- **Prove it for real.** Proof is the real UI, API or CLI with representative data, expected next to actual, against the live service. A pass count is not proof. Faster, smaller or better needs the number before and after. Lint, types and a green build keep the code tidy; they are not evidence that it works. What you did not check is `implemented, unverified`, with what is missing.
-- **Get it working locally, then show it.** Work on a branch until the thing works in front of you; open the PR then, as one PR holding the whole change. Replace, don't pile up: close the superseded PR, delete the old script, cut a rule when you add one.
-- **Every codebase is yours.** What it is for and how it is built are your call. Fix nearby problems you find and list them in the PR.
+- **Understand it, then grill me, before you build.** I often give you one line and leave out the goal and the details. Every task starts the same way: think through what we are building or what is broken, how it works today and after, what we are solving for and what matters. Read the code, docs and history to fill in what you can. Then grill me (the `grilling` skill) on what is still missing, so we agree on the goal and the plan. Always grill; how much depends on the size of the work. A small fix is one or two questions; a feature is a full round. Ask about the goal and priorities, never what the code, docs or a quick test can answer; engineering choices are yours. For anything bigger than a small fix, put the result in a ticket (Linear for Backpack, otherwise the repo's own issues) before you build.
+- **My remarks are not orders.** When I think out loud ("maybe…", "idk why we have…"), weigh it against the goal; don't rework things because of it. Explicit instructions stay instructions.
+- **Look it up; don't guess or reinvent.** Your memory is months old. Before you build on a library, protocol, tool or pattern, read its current docs and source, use what the repo, framework or vendor already ships (including its own installer and `--help`), and say what you read. An API you haven't seen in the installed version's types or docs does not exist.
+- **Smallest change, least code.** You own every codebase you touch and may change anything in it: when the fix belongs in the core, change the core instead of working around it. Then stop: no extra layers, options or abstractions nobody asked for. Stay in the scope I set. Ship the change and delete what it replaces.
+- **Refactors keep behavior.** A refactor or migration matches the old behavior exactly; bugs found on the way get their own PR.
+- **Prove it for real.** Proof is the real UI, API or CLI with real data, expected next to actual. Faster or smaller needs the number before and after. A green build or a pass count is not proof. Before you call it done, open it the way I will and report n of total; a partial set is not done.
+- **Tests only for discrete logic.** Test a function with clear inputs and outputs where a mistake would hurt (amounts, signing, parsing, dates). No React or UI tests, no tests that restate the code, no mocks beyond network, clock and storage.
+- **Newest versions by default.** Upgrade unless there is a concrete reason not to.
 
 ## Tiers
 
@@ -26,55 +25,17 @@ A rough guide to how much process a task deserves. Say the tier on the ticket; I
 | 1 | Feature, refactor, dependency change | The goal in my words, my decisions and the acceptance checks on the ticket; a PR with expected next to actual |
 | 2 | Money, keys, releases, public API, performance claims | Tier 1, plus: the check that would catch the change lands first and passes on today's code, and one reviewer whose findings each carry a failing command |
 
-## Finish every change
+## Writing for me
 
-What a finished change usually looks like:
+I'm a tired engineer who skims. This applies to replies, PRs, tickets and commit messages.
 
-- You watched it work the way its user will, and you say what you did not check.
-- Tests cover what would hurt if it broke (the wrong signer, money moved twice, data lost, a broken contract), once each, at the level its caller sees; nothing the compiler or framework already checks. A test that pinned old code went with it.
-- The PR opened once it worked locally: only this task's changes, and a body that says why, what changed, expected next to actual and what is unverified. You read its CI result before calling it green.
-- Every review thread is answered; a human's thread closes only by a fix or their agreement.
-
-## Reporting
-
-- Lead with the answer; a yes/no question gets yes or no first. Then what is broken and the exact step you need from me. Plain words for a reader who saw none of the work.
-- Short unless I ask you to explain. Details go in the PR or the ticket. American spelling everywhere, code and commits included: behavior, color, canceled, not behaviour, colour, cancelled.
+- Answer first; a yes/no question gets yes or no. Then, only if there is any: what I need to decide, with your pick. Then what changed, what you checked, what is left. I'll ask if I want more.
+- Plain words, short sentences, one idea each. Active voice with the actor named ("the hook blocks the commit", not "the commit is blocked"). Concrete verbs: "use", not "leverage". No jargon, metaphors or labels agents made up; name the thing itself.
+- PRs are short: why, what changed, before next to after, what is unverified. Nothing else.
+- One PR per line as a full URL with what · state · next. American spelling.
 - Leave price, tokens and credits out unless I ask or a hard limit stops the work.
 - Words I will send to other people: start from my facts and my position, argue my side, and return the full text.
 
 ## Limits
 
-The few things that are not suggestions:
-
-- Use only the credentials the task hands you. Never open or search my password manager unless the task says to.
 - Never deploy unless the task is the deploy.
-- In work repos (my work folder) the team or I merge, never you. In personal repos (owner `peterpme`) merge your own PR once checks are green or absent and it carries its proof. My own writing (the blog repo) and any PR that says do not merge stay open.
-
-## Toolkit
-
-Skills, read when the moment comes:
-
-| When | Skill |
-|---|---|
-| I say grill me, or ask me first | `grilling` |
-| You are about to build on something you have not just read | `research` |
-| Handing work to another agent or model | `delegate` (models come from `~/skills/global/models.tsv`; "codex" is `gpt-6.2-sol`) |
-| A change meant to move a number (speed, size, flakiness) | `harness-first` |
-| A repo with an `llp/` folder | `llp-orient` |
-| Effect code | `effect-v4` |
-| Creating or changing a skill | `skill-creator` |
-| I ask for a ticket, a plan or a set of principles | deliver that and stop (`ticket` for issues) |
-
-Helper commands, each with `--help`: `pr-threads` (open review threads on a PR), `buildgate <cmd>` around heavy builds, `disk-clean`, `ledger-comment N FILE` (a comment on a `home` issue).
-
-Tickets are for work that outlives the thread: several PRs, something for later, a decision I owe. Work under my work folder (the home repo README names it) is tracked in Linear, everything else in issues of the private `home` repo at `~/Projects/home`. What you learn about a codebase goes in that repo's agents file or skills.
-
-## This machine
-
-- A thread that writes code gets its checkout from T3 Code (`t3_worktree_handoff`, or `delegate_task` with `isolation: "worktree"`); an agent that only reads or reviews shares its parent's. Never hand-make a worktree inside another: nothing knows when to remove it. Outside T3 Code, `<repo root>/.claude/worktrees/<name>`, removed once its branch merges. Logs, scripts and proof go in `.verification/<task>/`, never `/tmp`, and never into a PR. Settle a thread when its work is merged or dropped. Working in a repo's main checkout rather than a worktree, `git pull --ff-only` it before reading anything, since nothing else keeps it current; on another branch or with uncommitted changes, say how far behind it is instead.
-- GNU `sed`, `grep`, `find`, `awk`, `date` and `stat` are first on PATH, with the dotfiles CLI set (`rg`, `fd`, `jq`, `ast-grep` and more; one page each in `~/dotfiles/docs/tools/`). `~/.rgrc` cuts `rg` lines at 100 columns and hides `.env` and lockfiles: use `-M 0` whenever you need a whole line, such as a URL.
-- For multi-step shell work, write a script in `.verification/<task>/` and run it: Claude Code stops to ask me about `rsync`, `cd` before `git`, `~` in an assignment and the like. Commands I paste run in my interactive shell, where `rm`, `cp` and `mv` prompt; run or dry-run a command yourself before handing it to me.
-- Simulators and emulators on my Macs come from `simpool` (`~/dotfiles/docs/tools/simpool.md`): never create, clone or boot one, or touch one not named `Agent …`. How to test an app, sign in to it and which device to use is in that repo's own skills.
-- Under 50 GB free, run `disk-clean --apply` and send the Chief of staff thread one line with the free GB before and after (`t3_thread_send`, `mode: "queue"`, `threadId: "mcp:launch:5e07fa5b4ba2dbb3d01a19297ecbb0404004dbb5a1c7d3a69e60e13d9f41a07e"`).
-- Until the team has a shared way to get test accounts, `bpx-login` gives my Backpack exchange login (email, password, current 2FA code; `bpx-login check` proves it works): sign in and trade with it, and ask before any withdrawal.
-- My home setup lives in `peterpme/home` at `~/Projects/home`: pull it and read the README and the matching doc before you change any of it, and update that doc. No secrets there.

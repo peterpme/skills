@@ -21,14 +21,8 @@ Kinds: **hook** (runs in the harness), **CI** (runs on the PR), **scheduled** (a
 | Never write secrets in home | `gitleaks` pre-commit hook in `peterpme/home` (`.githooks/pre-commit`, home#142), `scripts/test-hooks` there | hook | GitHub secret scanning is not available for a private personal repo (HTTP 422). Installed per clone with `scripts/install-hooks`; a machine without gitleaks gets a warning and the commit goes through. A push from the web UI is not scanned |
 | Tier 2 review is findings with a failing command, never votes | none | prose | Decided in home#100 |
 | Never merge in work repos | Work repos' branch rules | branch rule | Not checked from here |
-| Commands Claude Code prompts on (`rsync`, `cd` before `git`, ...) | Claude Code's permission prompt | hook | The rule describes the harness, so the harness holds it |
-| GNU `sed`, `grep`, `date` and `stat` | dotfiles `.zshenv` puts GNU tools first on PATH in every zsh, agent shells included | setup | A BSD-style flag fails loudly |
-| Define done first; never say verified without checking | none | prose | Judgment. A false "verified" is a postmortem trigger in the home ledger, so a miss gets a tool |
-| Use what exists | `delegate` library field, `ci-balance-delegate` replay, `coordinator` draft review | eval, review | Reviewer identifies functionality already in libraries |
-| No feature flag, dev-only gate or second version unless the task asks for a flag | none | prose | Peter rejected a flag on 11-19, 11-21, 11-22 and 11-24 (home#324, home#367); a repo rule that asks for flags (wallet `AGENTS.md`) is changed in that repo |
-| Ask only what only Peter knows, and keep working on the rest | none | prose | Judgment; the eval scores needed against routine questions |
-| Lead with the answer, in the `tldr` shape | `npm run eval` scores the shape | prose | Style; the eval catches drift in the skill, not in one reply |
+| Look it up; don't guess or reinvent | `delegate` library field, `ci-balance-delegate` replay, `coordinator` draft review | eval, review | Reviewer identifies functionality already in libraries |
+| Prove it for real; never say done without checking | none | prose | Judgment. A false "verified" is a postmortem trigger in the home ledger, so a miss gets a tool |
+| Answer first | none | prose | Style |
 | State lives in the ledger | `chief-of-staff` reads every epic daily | scheduled | A missing event shows as a stale epic |
-| Run or dry-run a command before handing it to Peter | none | prose | Judgment; Peter sees the failure at once |
-| Pull home before inspecting or changing it | none | prose | A stale clone fails at push |
 | No scheduled task runs Fable; the Worker task runs the `scheduled-worker` row of `global/models.tsv` | `bin/scheduled-models`, run by the `chief-of-staff` daily run, flags an enabled task on Fable, Grok or opencode, on a model missing from the table, or a Worker off the table | scheduled | Caught at the next morning's run, not when the task is saved. Reads the laptop's T3 database only |

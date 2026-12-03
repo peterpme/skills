@@ -47,5 +47,5 @@ check "live third-party link"                        kept "$home/.claude/skills/
 check "live link into repo that is not a skill"      kept "$home/.claude/skills/live-non-skill"
 check "real directory named like a deleted skill"    kept "$home/.pi/agent/skills/real-dir-deleted-skill"
 check "link inside a nested real directory"          kept "$home/.claude/skills/synced/deleted-skill"
-check "current skill still linked"                   kept "$home/.pi/agent/skills/tldr"
+check "current skill still linked"                   kept "$home/.pi/agent/skills/bro"
 exit $fail

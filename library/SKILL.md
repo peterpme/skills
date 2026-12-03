@@ -18,6 +18,6 @@ The library has two parts. Written files live in `~/Projects/home/docs/library/`
 
 ## Report
 
-Reply in the tldr shape: the document's real title and year, the pages you read and skipped, the guide section you added, and anything unverified (code in the paper you did not run, claims you did not check).
+Reply with the answer first, then the document's real title and year, the pages you read and skipped, the guide section you added, and anything unverified (code in the paper you did not run, claims you did not check).
 
 Never invent what a paper says from its abstract. Never present an illustration as something that happened to Peter.

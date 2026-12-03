@@ -11,7 +11,7 @@ Peter is the principal: many streams, little time, decisions only he can make. G
 ## Sources, in this order
 
 1. `git -C ~/Projects/home pull --ff-only`.
-2. The rules you enforce: `~/skills/global/AGENTS.md`, the "Merging by repo class" line, the tiers, and "Where state lives". Read them each run; they change.
+2. The rules you enforce: `~/skills/global/AGENTS.md` (the tiers) and the merge rule: in personal repos (owner `peterpme`) a PR merges once checks are green or absent and it carries its proof; in work repos Peter or the team merges. Read them each run; they change.
 3. The control panel: `~/Projects/home/docs/agents/README.md`. Its Focus section holds what Peter is claiming now, the dated 90-day signals and the Stop list; the brief opens with it. The control panel also names the labels, the lifecycle and the pinned issues ("Morning brief" is your output; "Backlog: closed PRs with branches kept" is where every closed PR goes). Read `~/Projects/home/docs/learnings/` before judging anything that looks like a past experiment.
 4. Your previous brief comment and its timestamp: Done covers only what happened after it, and a Needs-you item he answered there or on the epic is acted on, not repeated.
 
