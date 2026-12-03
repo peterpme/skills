@@ -1,6 +1,6 @@
 ---
 name: agent-cdp
-description: Inspect a running React Native app's JavaScript runtime through Metro's Chrome DevTools Protocol (port 8081) with the `agent-cdp` CLI. Use for console output and JS errors, network requests made by the JS layer, evaluating expressions in the live app, heap snapshots and memory leaks, CPU profiles and traces, even when the user does not name agent-cdp. It reads the JS layer; argent drives the device UI.
+description: Inspect a running React Native app's JavaScript runtime through Metro's Chrome DevTools Protocol (port 8081) with the `agent-cdp` CLI. Use for console output and JS errors, network requests made by the JS layer, evaluating expressions in the live app, heap snapshots and memory leaks, CPU profiles and traces, even when the user does not name agent-cdp. It reads the JS layer; T3 Code's device tools (`device_open`) drive the device UI.
 ---
 
 `agent-cdp` (a CLI from Callstack) attaches to the app's JS runtime through Metro. The upstream docs ship with the package, so read them instead of working from memory:
