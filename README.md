@@ -20,6 +20,7 @@ Personal agent skills. One folder per skill at the repository root.
 - [library](library/SKILL.md): Add a book, paper or post to the reading library: save the original, record the source, build the searchable copy, read it, write the brief, link it into the study guide. Written files live in `home/docs/library/`.
 - [agent-cdp](agent-cdp/SKILL.md): Inspect a React Native app's JS runtime (console, network, eval, heap, CPU) through Metro with `agent-cdp`; points at the docs the package ships and the path to read them from when the CLI cannot find them.
 - [bambu-p2s](bambu-p2s/SKILL.md): Set up, slice and send prints in Bambu Studio for a Bambu Lab P2S: profiles, orientation, supports, brims, time estimates, AMS mapping.
+- [amazon-returns](amazon-returns/SKILL.md): Gather pending Amazon returns in the preview browser, sort them by drop-off store from each label page, and print one sheet with every QR code, a product photo and a checkbox. `scripts/build-sheet.py` builds the HTML and PDF from a `returns.json`.
 
 The repo also holds the global agent instructions (`global/AGENTS.md`) and agent helper commands (`bin/`).
 
