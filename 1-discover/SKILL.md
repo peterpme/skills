@@ -15,14 +15,14 @@ Agreement takes at least two replies. The owner has to see what you found and de
 
 **Look first.** Read the code this work touches, as much as you need, and change none. Then look for work that already exists on the same problem: tickets, docs, earlier pull requests. An audit or a plan someone already wrote is where this work starts, so find it before you count anything yourself.
 
-**Walk the owner through it.** Your first reply is this walkthrough, and no brief:
+**Walk the owner through it.** Your first reply is this walkthrough, and no brief. Use these four headings, in this order:
 
 1. **What I understood.** The problem in your own words. The owner says their first description is often imprecise, so name each word you had to interpret and the reading you took.
-2. **What exists today.** Everything this work touches, grouped so the owner can see all of it: for each group, how many, where, one example, and what is unusual. Start from the earlier work you found.
+2. **What exists today.** Everything this work touches, as a list with one line for each group, so the owner can see all of it: how many, where, one example, and what is unusual. Start from the earlier work you found.
 3. **What it implies.** For each group: what changes for the user, what changes in the code, what cannot be done mechanically, and what could go wrong.
 4. **Your decisions.** Numbered, each with its options and your pick: what is in scope, what is not, the route, and any product call the groups raise.
 
-Size it to the work. For a tweak this is five lines. For a change across hundreds of places it is the full list of groups. Write it as your message, so the owner can read all of it; a question card on its own hides the walkthrough.
+Size it to the work. For a tweak each heading holds one line. For a change across hundreds of places, the list under "What exists today" names every group. Write it as your message, so the owner can read all of it; a question card on its own hides the walkthrough.
 
 Then stop and wait. Scope, "Not doing" and the route are the owner's to decide, so go round again until each decision has an answer. If the owner tells you to take your picks, take them and say which.
 
