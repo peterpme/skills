@@ -9,7 +9,7 @@ trap 'rm -rf "$work"' EXIT
 home=$work/home
 fail=0
 
-mkdir -p "$home/.local/bin" "$home/.pi/agent/skills" "$home/.claude/skills" "$home/.agents/skills" "$work/third-party/use-railway" "$work/elsewhere"
+mkdir -p "$home/.local/bin" "$home/.pi/agent/skills" "$home/.claude/skills" "$home/.claude2" "$home/.agents/skills" "$work/third-party/use-railway" "$work/elsewhere"
 touch "$work/third-party/use-railway/SKILL.md"
 
 # Links sync must remove: dangling, and pointing into the repo or into a skills folder it manages.
@@ -55,4 +55,7 @@ check "dangling ~/.local/bin link elsewhere"         kept "$home/.local/bin/othe
 check "dangling ~/.local/bin link outside bin/"      kept "$home/.local/bin/not-from-bin"
 check "current command still linked"                 kept "$home/.local/bin/pr-threads"
 check "current skill still linked"                   kept "$home/.pi/agent/skills/bro"
+check "skill linked in a second Claude account"      kept "$home/.claude2/skills/bro"
+check "flow reviewer linked as a Claude agent"       kept "$home/.claude/agents/flow-reviewer.md"
+check "flow reviewer linked in a second account"     kept "$home/.claude2/agents/flow-reviewer.md"
 exit $fail
