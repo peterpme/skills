@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: "Use at the start of every task, before you build, to agree with Peter on the goal and plan; also when he says grill me, ask me first or interview me. Rounds scale with the size of the work: a small fix is one or two questions, a feature is a full round. In scheduled or /overnight runs nobody answers: don't ask, take your picks and log them as the overnight skill says. Ask only about the goal and priorities, never what code, docs or a quick test can answer."
+description: "Use at the start of every task, before you build, to agree with Peter on the goal and plan; also when he says grill me, ask me first or interview me. Rounds scale with the size of the work: a small fix is one or two questions, a feature is a full round. In scheduled or /overnight runs nobody answers: don't ask, take your picks and log them as the overnight skill says. Ask only about the goal and priorities, never what code, docs or a quick test can answer. Not when Peter started a flow command (1-discover to 5-reflect, board): that command asks its own questions."
 ---
 
 # Grilling
