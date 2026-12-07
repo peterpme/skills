@@ -48,8 +48,6 @@ The owner may stop at any moment and come back weeks later in a new session. Rec
 
 ## What outranks what
 
-A flow command is the whole process for its work, so follow it alone. Its questions take the place of the `grilling` skill, and its brief takes the place of a ticket. Load another skill only when the repository's own instruction files name it for the code you are reading or changing.
-
 On scope, structure and tests, the brief, the design, the plan and `rules.md` outrank your own defaults and the repository's instruction files (`AGENTS.md`, `CLAUDE.md`). The repository's files decide how to run, lint, build and commit.
 
 The brief's "Not doing" list binds every phase. When you see something worth doing that is outside it, add a line under "Later" in the brief and leave the work alone.
