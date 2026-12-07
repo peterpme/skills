@@ -23,9 +23,9 @@ if (!process.env.SKILLS_HOME && await realpath(root) !== await realpath(canonica
 // needs the links too; without them its threads saw 7 of the 27 skills (home#156).
 const claudeAccounts = (await readdir(home, { withFileTypes: true }).catch(() => []))
   .filter((entry) => entry.isDirectory() && /^\.claude\d+$/.test(entry.name))
-  .map((entry) => `${entry.name}/skills`);
+  .map((entry) => entry.name);
 // Folders each harness reads, from github.com/vercel-labs/skills docs/agents.md and each harness's own docs.
-const destinations = [".agents/skills", ".claude/skills", ...claudeAccounts, ".codex/skills", ".pi/agent/skills", ".grok/skills", ".gemini/config/skills"];
+const destinations = [".agents/skills", ".claude/skills", ...claudeAccounts.map((dir) => `${dir}/skills`), ".codex/skills", ".pi/agent/skills", ".grok/skills", ".gemini/config/skills"];
 // Other harnesses the skills CLI knows: linked only when the harness's home folder already exists on this machine.
 const optional = {
   ".config/opencode": ".config/opencode/skills",
@@ -38,6 +38,8 @@ const optional = {
 // Antigravity loaded none of the paths tried (see README).
 const globalFiles = {
   "global/AGENTS.md": [".codex/AGENTS.md", ".pi/agent/AGENTS.md", ".grok/AGENTS.md", ".claude/CLAUDE.md", ".config/opencode/AGENTS.md"],
+  // The reviewer /4-build runs. Claude Code loads a subagent only from the agents folder of its config dir.
+  "flow/flow-reviewer.md": [".claude", ...claudeAccounts].map((dir) => `${dir}/agents/flow-reviewer.md`),
 };
 const backupRoot = join(home, ".local/state/personal-skills/backups", `${Date.now()}-${process.pid}`);
 const stat = async (path) => lstat(path).catch((error) => {
