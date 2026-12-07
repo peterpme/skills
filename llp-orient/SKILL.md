@@ -1,7 +1,8 @@
 ---
 name: llp-orient
-description: "Use before editing code or starting a task in a repo with an llp/ folder: gathers the root LLP and the LLPs the code's @refs point to, and returns the constraints the change must respect."
+description: "Manual only: run when Peter types /llp-orient or asks to orient on a repo's LLP docs. Gathers the root LLP and the LLPs the code's @refs point to, and returns the constraints the change must respect."
 source: ccheever/llp@v0.5.2
+disable-model-invocation: true
 ---
 
 # llp-orient
