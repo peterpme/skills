@@ -13,17 +13,17 @@ The owner can tell quickly when a structure is wrong, and rejecting a page costs
 
 Read the code this work touches, including the prototype named in `design.md`. The prototype shows the look and behavior that were agreed. Its structure is not a starting point.
 
-Write `plan.md`:
+**Start with the approaches.** Your first reply is the choice, and no plan. Give the two or three real ways to build this, each in a few lines: how it works, what it costs, what could go wrong, and what it leaves behind in the code. Say which you would pick and why. Name anything the brief left undecided that the choice depends on. If only one way is sensible, say what rules the others out. Write it as your message, then stop and wait for the owner to choose.
+
+**Then write `plan.md`** for the approach the owner chose:
 
 - **Pieces**: each one, and what would break without it. If you can't answer that for a piece, drop it.
 - **State**: where each piece of state lives and what changes it. When the design has a state table, the model here matches it state for state.
 - **API**: shown as the calling code would look.
 - **Existing code to change or delete**: by file and symbol. When something existing is wrong for the job, plan to change it at the source and update its callers.
 - **Tests**: the ones worth writing and what each protects, or "none".
-- **Left out**: what you chose not to build, and why.
+- **Left out**: what you chose not to build, and why, and the approaches the owner turned down.
 
 Keep it to one page. If it won't fit, the work is too big for one build, so propose how to split it.
 
-When two structures are both plausible, show each in two lines and say which you would pick.
-
-Show the plan and ask for approval. Put the owner's objections into the plan. When the owner approves, change its first line to `Approved:` with today's date and hand off as the conventions describe.
+Show the plan and ask for approval of the plan alone. Put the owner's objections into the plan. When the owner approves, change its first line to `Approved:` with today's date and hand off as the conventions describe. Approval does not start the build: Build is its own command, in its own session.
