@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>AI Ad Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23131316'/%3E%3Crect x='8' y='8' width='16' height='16' rx='2' fill='none' stroke='%23ff7700' stroke-width='2.5'/%3E%3Crect x='12' y='12' width='16' height='16' rx='2' fill='%23ff7700'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bebas+Neue&family=Caveat:wght@400..700&family=DM+Serif+Display&family=Inter:wght@400..900&family=Montserrat:wght@400..900&family=Oswald:wght@400..700&family=Playfair+Display:wght@400..900&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span class="logo"><svg viewBox="0 0 32 32"><rect x="6" y="6" width="15" height="15" rx="2" fill="none" stroke="#ff7700" stroke-width="2.6"/><rect x="11" y="11" width="15" height="15" rx="2" fill="#ff7700"/></svg></span><b>AI Ad Studio</b></div>
+    <input id="title" class="title-in" placeholder="Untitled ad" spellcheck="false">
+    <div class="mid">
+      <div class="seg" id="aspect"><button data-a="1:1">1:1</button><button data-a="4:5">4:5</button><button data-a="9:16">9:16</button></div>
+      <button class="icon-btn" id="undo" title="Undo (⌘Z)"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button class="icon-btn" id="redo" title="Redo (⌘⇧Z)"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    </div>
+    <div class="right">
+      <span class="saved" id="saved"></span>
+      <button class="btn btn-outline" id="compare" title="Show the original image (hold C)">Compare original</button>
+      <button class="btn btn-primary" id="export"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Export PNG</button>
+    </div>
+  </header>
+
+  <aside class="left">
+    <div class="tabs"><button data-tab="create" class="on">Create</button><button data-tab="ads">Your ads <span class="ct" id="adsCount"></span></button></div>
+    <div class="tab-body" id="tab-create">
+      <section class="card">
+        <h3>Generate</h3>
+        <div class="refs" id="refs"></div>
+        <button class="btn btn-dash" id="addRef"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add reference images</button>
+        <div class="desc">Product photos, logo, a past ad you like. Drop or paste images here.</div>
+        <textarea id="prompt" rows="4" placeholder="Describe the ad you want, e.g. Ridge wallet Facebook ad for Christmas, gift angle, 3 benefits"></textarea>
+        <div class="row2">
+          <select id="model" title="Image model"></select>
+        </div>
+        <button class="btn btn-primary wide" id="generate">Generate ad</button>
+        <div class="desc center" id="cost"></div>
+        <button class="linkish" id="splitBtn">Upload a flat ad to split into layers</button>
+      </section>
+      <section class="card grow">
+        <div class="card-h"><h3>Layers</h3><button class="btn btn-ghost btn-xs" id="addTextL"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Text</button></div>
+        <div id="layers" class="layers"></div>
+      </section>
+    </div>
+    <div class="tab-body hidden" id="tab-ads">
+      <div class="ads-actions"><button class="btn btn-outline btn-xs" id="newBlank">New blank ad</button></div>
+      <div id="adsList" class="ads-list"></div>
+    </div>
+  </aside>
+
+  <main class="stage-wrap" id="stageWrap">
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <img id="origImg" class="orig hidden" alt="">
+      <div id="overlay" class="overlay"></div>
+    </div>
+    <div class="empty hidden" id="empty">
+      <div class="empty-card">
+        <div class="big">Make a layered ad</div>
+        <p>Add product images, describe the ad and press <b>Generate ad</b>. You get the scene, the product and every line of text as separate layers you can move, restyle and rewrite.</p>
+        <p class="muted small">Or upload a finished flat ad to split it into layers.</p>
+      </div>
+    </div>
+    <div class="busy hidden" id="busy"><div class="busy-card"><span class="spin"></span><span id="busyText">Working…</span><span class="muted small" id="busyTime"></span></div></div>
+    <div class="err hidden" id="errBox"><div class="busy-card"><b>That ad failed</b><span class="small" id="errText"></span><button class="btn btn-outline btn-xs" id="retry">Try again</button></div></div>
+    <div class="bottom-bar">
+      <button class="chip" id="checker">Checkerboard</button>
+      <span class="sep"></span>
+      <button class="chip" id="zoomOut">−</button><button class="chip" id="zoomFit">Fit</button><button class="chip" id="zoomIn">+</button>
+      <span class="sep"></span>
+      <button class="chip" id="addImage">+ Add image</button>
+    </div>
+  </main>
+
+  <aside class="right-panel" id="inspector"></aside>
+</div>
+<div id="toast" class="toast hidden"></div>
+<input type="file" id="fileRefs" accept="image/*" multiple hidden>
+<input type="file" id="fileSplit" accept="image/*" hidden>
+<input type="file" id="fileImage" accept="image/*" hidden>
+<input type="file" id="fileReplace" accept="image/*" hidden>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

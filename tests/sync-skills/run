@@ -55,6 +55,8 @@ check "dangling ~/.local/bin link elsewhere"         kept "$home/.local/bin/othe
 check "dangling ~/.local/bin link outside bin/"      kept "$home/.local/bin/not-from-bin"
 check "current command still linked"                 kept "$home/.local/bin/pr-threads"
 check "current skill still linked"                   kept "$home/.pi/agent/skills/bro"
+check "vendored marketing skill linked"              kept "$home/.pi/agent/skills/ad-spy"
+check "marketing pin is not linked as a skill"       gone "$home/.pi/agent/skills/marketing"
 check "skill linked in a second Claude account"      kept "$home/.claude2/skills/bro"
 check "flow reviewer linked as a Claude agent"       kept "$home/.claude/agents/flow-reviewer.md"
 check "flow reviewer linked in a second account"     kept "$home/.claude2/agents/flow-reviewer.md"

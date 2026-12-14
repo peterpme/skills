@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>TAM Map</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #fff; --fg: #131316; --muted: #f4f4f5; --mfg: #71717a; --border: #e4e4e7; --sidebar: #fafafa;
+    --primary: #ff7700; --primary-hover: #ff9933; --primary-soft: #fff4ea; --primary-deep: #c45a00; --ring: rgba(255,119,0,.35);
+    --red: #e7000b; --red-soft: #fef2f2; --green: #16a34a; --radius: 8px; --rowh: 38px;
+    --tA: #16a34a; --tB: #65a30d; --tC: #ca8a04; --tD: #a1a1aa;
+    --hot: #ff5a00; --warm: #f5b301; --cold: #9db4d0;
+    --shadow: 0 1px 2px rgba(0,0,0,.05); --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.08), 0 4px 6px -4px rgba(0,0,0,.06);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", system-ui, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 14px/1.43 var(--font); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--radius); font: 500 13px/1 var(--font); white-space: nowrap; cursor: pointer; border: 1px solid transparent; background: none; color: var(--fg); }
+  .btn:disabled { opacity: .5; pointer-events: none; }
+  .btn-primary { background: var(--primary); font-weight: 600; box-shadow: var(--shadow); }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-outline { border-color: var(--border); background: #fff; box-shadow: var(--shadow); }
+  .btn-outline:hover, .btn-ghost:hover { background: var(--muted); }
+  .btn-xs { height: 26px; padding: 0 8px; font-size: 12px; border-radius: 6px; }
+  .btn-danger { color: var(--red); }
+  input:not([type=checkbox]), select, textarea { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; color: var(--fg); font: 13px/1.4 var(--font); box-shadow: var(--shadow); }
+  textarea { height: auto; min-height: 70px; padding: 8px 10px; resize: vertical; font: 12.5px/1.5 var(--mono); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--ring); }
+  label.l { display: block; font-size: 13px; font-weight: 500; margin: 14px 0 6px; }
+  .desc { font-size: 12.5px; color: var(--mfg); margin-top: 4px; }
+  .muted { color: var(--mfg); }
+  code { font-family: var(--mono); font-size: 12px; background: var(--muted); padding: 1px 5px; border-radius: 4px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid var(--border); background: #fff; }
+  .tier { color: #fff; border: 0; min-width: 24px; justify-content: center; }
+  .tier.A { background: var(--tA); } .tier.B { background: var(--tB); } .tier.C { background: var(--tC); } .tier.D, .tier.x { background: var(--tD); }
+  .heat.Hot { background: #fff1e8; border-color: #ffc9a3; color: #c2410c; } .heat.Warm { background: #fffbeb; border-color: #fde68a; color: #a16207; } .heat.Cold { background: #f1f5f9; border-color: #dbe4ee; color: #475569; }
+  .pill { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--muted); color: #3f3f46; white-space: nowrap; }
+
+  #app { display: grid; grid-template-columns: 236px 1fr; height: 100vh; }
+  aside { background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+  .sb-head { padding: 14px 14px 8px; display: flex; gap: 10px; align-items: center; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--fg); display: grid; place-items: center; }
+  .sb-head b { font-size: 14px; display: block; line-height: 1.2; } .sb-head span { font-size: 12px; color: var(--mfg); }
+  .sb-ws { padding: 6px 12px 10px; }
+  .nav { padding: 4px 8px; flex: 1; overflow: auto; }
+  .nav a { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; color: #3f3f46; font-size: 14px; cursor: pointer; }
+  .nav a:hover { background: var(--muted); color: var(--fg); }
+  .nav a.on { background: var(--muted); color: var(--fg); font-weight: 500; }
+  .nav a.on svg { color: var(--primary); }
+  .nav a .ct { margin-left: auto; font-size: 12px; color: var(--mfg); font-variant-numeric: tabular-nums; }
+  .nav .sec { font-size: 12px; color: var(--mfg); padding: 12px 8px 4px; font-weight: 500; }
+  svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .sb-foot { border-top: 1px solid var(--border); padding: 10px 12px; font-size: 12px; color: var(--mfg); display: grid; gap: 6px; }
+  .jobline { display: flex; gap: 6px; align-items: center; } .jobline .dot { width: 7px; height: 7px; border-radius: 9px; background: var(--primary); animation: pulse 1.2s infinite; flex: none; }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .topbar { height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-bottom: 1px solid var(--border); flex: none; }
+  .topbar h1 { font-size: 15px; margin: 0; font-weight: 600; } .grow { flex: 1; }
+  .page { flex: 1; overflow: auto; min-height: 0; }
+  .pad { padding: 18px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .kpi .k { font-size: 12px; color: var(--mfg); } .kpi .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; } .kpi .s { font-size: 12px; color: var(--mfg); }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+  .grid2b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; min-width: 0; position: relative; }
+  .card h3 { margin: 0 0 2px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; } .card .sub { font-size: 12px; color: var(--mfg); margin-bottom: 8px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; margin-left: auto; }
+  .seg button { border: 0; background: #fff; font: 500 12px var(--font); padding: 4px 9px; cursor: pointer; color: var(--mfg); }
+  .seg button.on { background: var(--muted); color: var(--fg); }
+  .tip { position: fixed; pointer-events: none; background: var(--fg); color: #fff; font-size: 12px; padding: 7px 9px; border-radius: 7px; z-index: 50; max-width: 280px; line-height: 1.4; display: none; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--mfg); margin-top: 6px; align-items: center; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  .feed { display: grid; gap: 2px; } .feed .r { display: flex; gap: 8px; align-items: baseline; padding: 6px 4px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .feed .r:hover { background: var(--muted); } .feed .r .d { font-size: 12px; color: var(--mfg); width: 52px; flex: none; font-variant-numeric: tabular-nums; }
+  .feed .r .n { font-weight: 600; white-space: nowrap; } .feed .r .p { color: #3f3f46; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.mx { border-collapse: separate; border-spacing: 3px; width: 100%; font-size: 12px; }
+  table.mx td, table.mx th { text-align: center; padding: 6px 4px; border-radius: 5px; }
+  table.mx th { color: var(--mfg); font-weight: 500; } table.mx td.nm { text-align: left; color: var(--fg); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+  table.mx td.c { cursor: pointer; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .empty { border: 1px dashed var(--border); border-radius: 12px; padding: 36px; text-align: center; color: var(--mfg); }
+  .empty b { display: block; color: var(--fg); font-size: 16px; margin-bottom: 6px; }
+
+  /* accounts grid */
+  .toolbar { display: flex; gap: 8px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .toolbar select, .toolbar input { width: auto; height: 30px; font-size: 12.5px; }
+  .toolbar input.q { width: 220px; }
+  .gwrap { flex: 1; overflow: auto; position: relative; min-height: 0; }
+  .grow-h { display: flex; position: sticky; top: 0; z-index: 3; background: var(--sidebar); border-bottom: 1px solid var(--border); height: 36px; min-width: max-content; }
+  .grow-h div { flex: none; padding: 0 10px; display: flex; align-items: center; font-size: 12px; font-weight: 500; color: var(--mfg); border-right: 1px solid var(--border); cursor: pointer; user-select: none; }
+  .grow-h div.on { color: var(--fg); }
+  .rows { position: relative; min-width: max-content; }
+  .row { display: flex; position: absolute; left: 0; right: 0; height: var(--rowh); border-bottom: 1px solid #f0f0f2; cursor: pointer; background: #fff; }
+  .row:hover { background: #fafafa; } .row.sel { background: var(--primary-soft); }
+  .row > div { flex: none; padding: 0 10px; display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; border-right: 1px solid #f4f4f5; }
+  .row img, .lg { width: 20px; height: 20px; border-radius: 5px; flex: none; background: var(--muted); object-fit: contain; }
+  .num { font-variant-numeric: tabular-nums; justify-content: flex-end; }
+  .bar { height: 6px; border-radius: 9px; background: var(--muted); width: 46px; overflow: hidden; flex: none; } .bar i { display: block; height: 100%; }
+  .mv-up { color: var(--green); font-size: 11px; font-weight: 600; } .mv-dn { color: var(--red); font-size: 11px; font-weight: 600; }
+  .gfoot { padding: 8px 18px; border-top: 1px solid var(--border); font-size: 12px; color: var(--mfg); display: flex; gap: 10px; align-items: center; }
+
+  /* drawer */
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 96vw); background: #fff; border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); z-index: 30; display: flex; flex-direction: column; transform: translateX(105%); transition: transform .18s; }
+  .drawer.open { transform: none; }
+  .dh { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: flex-start; }
+  .dh .lg { width: 38px; height: 38px; border-radius: 9px; }
+  .dh h2 { margin: 0; font-size: 17px; } .dh .meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+  .db { flex: 1; overflow: auto; padding: 4px 16px 24px; }
+  .db h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--mfg); margin: 18px 0 8px; font-weight: 600; }
+  .reason { display: flex; gap: 8px; font-size: 13px; padding: 3px 0; } .reason .ic { width: 16px; flex: none; text-align: center; font-weight: 700; }
+  .ok { color: var(--green); } .no { color: var(--red); } .meh { color: var(--mfg); }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 4px 10px; font-size: 13px; } .kv .k { color: var(--mfg); }
+  .sig { border-left: 2px solid var(--border); padding: 4px 0 8px 10px; margin-left: 4px; font-size: 13px; }
+  .sig .t { font-size: 11px; color: var(--mfg); } .sig.hot { border-color: var(--primary); }
+  .cf { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; }
+  .cf .cit { font-size: 11.5px; color: var(--mfg); margin-top: 4px; } .cf .cit a { margin-right: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; } .chips span { font-size: 11.5px; padding: 2px 7px; background: var(--muted); border-radius: 99px; } .chips span.w { background: var(--primary-soft); color: var(--primary-deep); font-weight: 600; }
+  .dacts { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+
+  .form { max-width: 820px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 14px; }
+  .box { border: 1px solid var(--border); border-radius: 10px; padding: 4px 16px 16px; margin-bottom: 14px; } .box h3 { font-size: 14px; margin: 14px 0 0; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 13px; } table.t th { text-align: left; font-weight: 500; color: var(--mfg); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  table.t td { padding: 7px 8px; border-bottom: 1px solid #f0f0f2; vertical-align: top; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(19,19,22,.35); z-index: 40; display: grid; place-items: center; }
+  .modal { background: #fff; border-radius: 12px; padding: 18px 20px; width: min(560px, 94vw); box-shadow: var(--shadow-lg); max-height: 90vh; overflow: auto; }
+  .modal h3 { margin: 0 0 4px; }
+  .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--fg); color: #fff; padding: 9px 14px; border-radius: 8px; font-size: 13px; z-index: 60; }
+  .keybox { font-family: var(--mono); font-size: 12px; background: var(--muted); padding: 10px; border-radius: 8px; word-break: break-all; }
+  /* today */
+  .dlist { display: grid; gap: 12px; }
+  .dcard { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .dcard.done { opacity: .62; } .dcard.approved { border-color: #86efac; box-shadow: 0 0 0 2px #dcfce7; }
+  .dtop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .dtop .nm { font-weight: 650; font-size: 15px; cursor: pointer; } .dtop .nm:hover { text-decoration: underline; }
+  .dtop .pos { font-variant-numeric: tabular-nums; color: var(--mfg); font-size: 12px; width: 24px; }
+  .why { font-weight: 600; margin: 8px 0 2px; } .sum { color: #3f3f46; font-size: 13px; }
+  .srcs { font-size: 12px; color: var(--mfg); margin-top: 6px; display: grid; gap: 2px; }
+  .dgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px; margin-top: 10px; }
+  .dgrid textarea { min-height: 150px; font: 13px/1.5 var(--font); }
+  .warmbox { background: var(--primary-soft); border: 1px solid #ffd9b5; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 8px; }
+  .dbtns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .st { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border-radius: 99px; background: var(--muted); }
+  .st.approved, .st.positive, .st.meeting { background: #dcfce7; color: #166534; } .st.sent { background: #e0f2fe; color: #075985; } .st.negative, .st.skipped { background: var(--red-soft); color: #991b1b; }
+  @media (max-width: 1200px) { .kpis { grid-template-columns: repeat(3, 1fr); } .grid2, .grid2b { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div class="sb-head"><div class="logo"><svg class="i" viewBox="0 0 24 24" style="color:#ff7700"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></div><div><b>TAM Map</b><span>Accounts · signals · scores</span></div></div>
+    <div class="sb-ws"><select id="wsSel"></select></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sb-foot" id="foot"></div>
+  </aside>
+  <main>
+    <div class="topbar"><h1 id="title">TAM Map</h1><div class="grow"></div><div id="actions" style="display:flex;gap:8px"></div></div>
+    <div class="page" id="page"></div>
+  </main>
+</div>
+<div class="drawer" id="drawer"></div>
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const api = async (path, opts = {}) => {
+  const r = await fetch(path, { ...opts, headers: { "content-type": "application/json" }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+};
+const toast = (m) => { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 3200); };
+const fmtN = (n) => (n == null || n === "" ? "–" : Number(n).toLocaleString("en-US"));
+const ago = (d) => { if (!d) return ""; const s = (Date.now() - new Date(d)) / 1000; if (s < 0) return "soon"; if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m`; if (s < 86400) return `${Math.round(s / 3600)}h`; if (s < 86400 * 60) return `${Math.round(s / 86400)}d`; return `${Math.round(s / 86400 / 30)}mo`; };
+const I = {
+  map: '<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  layers: '<path d="m12 2 10 5-10 5L2 7l10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1A2 2 0 1 1 4.3 17l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1A2 2 0 1 1 7 4.3l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1A2 2 0 1 1 19.7 7l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1.1-1.8 2.5-1.8s2.5.8 2.5 1.8-1.1 1.6-2.5 1.8-2.5.8-2.5 1.8 1.1 1.8 2.5 1.8 2.5-.8 2.5-1.8"/>',
+  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M16 7l3 3M14 9l2 2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  flask: '<path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7 15h10"/>',
+  users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 3.5a4 4 0 0 1 0 9M22 21a7 7 0 0 0-4-6.3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', dl: '<path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/>',
+};
+const ic = (n) => `<svg class="i" viewBox="0 0 24 24">${I[n]}</svg>`;
+const tierB = (t) => `<span class="badge tier ${t || "x"}">${t || "–"}</span>`;
+const heatB = (h, n) => `<span class="badge heat ${h || "Cold"}">${h || "Cold"}${n != null ? ` ${n}` : ""}</span>`;
+const TIER_C = { A: "#16a34a", B: "#65a30d", C: "#ca8a04", D: "#a1a1aa" };
+const HEAT_C = { Hot: "#ff5a00", Warm: "#f5b301", Cold: "#9db4d0" };
+const heatScale = (v) => d3.interpolateRgbBasis(["#dbe4ee", "#fde68a", "#ffb066", "#ff5a00", "#c2410c"])(Math.min(1, (v || 0) / 70));
+const SIG_C = { demo_request: "#c2410c", signup: "#ea580c", form: "#f97316", email_reply: "#fb923c", web_visit: "#fdba74", job_change: "#7c3aed", funding: "#16a34a", hiring: "#0891b2", acquisition: "#0d9488", tech_change: "#4f46e5", news: "#64748b", headcount_growth: "#65a30d", traffic_growth: "#84cc16", tech_match: "#a855f7", shared_investor: "#db2777", custom: "#ca8a04", warm_path: "#e11d48" };
+
+const S = { meta: null, wss: [], ws: null, state: null, page: "map", ov: null, acc: { rows: [], total: 0 }, filters: { sort: "priority" }, sel: null, poll: null };
+const tip = $("#tip");
+const showTip = (e, html) => { tip.innerHTML = html; tip.style.display = "block"; tip.style.left = Math.min(innerWidth - 290, e.clientX + 14) + "px"; tip.style.top = e.clientY + 14 + "px"; };
+const hideTip = () => { tip.style.display = "none"; };
+
+// ---------- routing ----------
+function go(page, extra = "") { location.hash = `#/${S.ws?.slug || ""}/${page}${extra}`; }
+async function route() {
+  const [, slug, page = "map", id] = location.hash.split("/");
+  if (!S.meta) S.meta = await api("/api/meta");
+  S.wss = await api("/api/workspaces");
+  if (!S.wss.length) return renderOnboarding();
+  const want = slug || localStorage.tamWs || S.wss[0].slug;
+  const ws = S.wss.find((w) => w.slug === want) || S.wss[0];
+  if (S.ws?.slug !== ws.slug) { S.ws = ws; S.ov = null; S.acc = { rows: [], total: 0 }; }
+  localStorage.tamWs = ws.slug;
+  S.page = page;
+  await loadState();
+  renderShell();
+  const P = { today: pageToday, map: pageMap, accounts: pageAccounts, signals: pageSignals, segments: pageSegments, offers: pageOffers, warm: pageWarm, settings: pageSettings, api: pageApi, spend: pageSpend }[page] || pageMap;
+  await P(id);
+}
+addEventListener("hashchange", () => route().catch((e) => toast(e.message)));
+
+async function loadState() {
+  S.state = await api(`/api/w/${S.ws.slug}`);
+  const running = S.state.jobs.filter((j) => ["queued", "running"].includes(j.status));
+  renderFoot(running);
+  clearTimeout(S.poll);
+  if (running.length) S.poll = setTimeout(async () => {
+    const before = running.map((j) => j.id).join();
+    await loadState();
+    const now = S.state.jobs.filter((j) => ["queued", "running"].includes(j.status)).map((j) => j.id).join();
+    if (before !== now) { const d = S.state.jobs.find((j) => String(j.id) === before.split(",")[0]); if (d?.status === "done") toast(d.note || "Job done"); if (d?.status === "error") toast(`Job failed: ${d.error}`); refreshPage(); }
+  }, 3000);
+}
+function refreshPage() { if (S.page === "today") pageToday(); else if (S.page === "map") pageMap(); else if (S.page === "accounts") loadAccounts(); else if (S.page === "segments") pageSegments(); else if (S.page === "signals") pageSignals(); }
+
+function renderFoot(running) {
+  $("#foot").innerHTML = (running.length ? running.map((j) => `<div class="jobline"><span class="dot"></span><span><b>${esc(j.kind)}</b> ${esc(j.note || j.status)}</span></div>`).join("") : "") +
+    `<div>${fmtN(Math.round(S.state.credits))} credits used · <a href="#/${S.ws.slug}/spend">spend</a></div>`;
+}
+function renderShell() {
+  $("#wsSel").innerHTML = S.wss.map((w) => `<option value="${esc(w.slug)}" ${w.slug === S.ws.slug ? "selected" : ""}>${esc(w.name || w.slug)}</option>`).join("") + `<option value="__new">+ New workspace</option>`;
+  $("#wsSel").onchange = (e) => { if (e.target.value === "__new") { newWsModal(); e.target.value = S.ws.slug; } else location.hash = `#/${e.target.value}/map`; };
+  const n = S.wss.find((w) => w.slug === S.ws.slug)?.accounts;
+  const items = [["today", "sun", "Today"], ["map", "map", "Map"], ["accounts", "list", "Accounts", n], ["signals", "zap", "Signals"], ["segments", "layers", "Build TAM", S.state.segments.length],
+    ["sec", "Outbound"], ["offers", "flask", "Offer tests"], ["warm", "users", "Warm intros"], ["sec", "Setup"], ["settings", "gear", "ICP & signals"], ["api", "key", "Team API"], ["spend", "coin", "Spend"]];
+  $("#nav").innerHTML = items.map((x) => x[0] === "sec" ? `<div class="sec">${x[1]}</div>` : `<a class="${S.page === x[0] ? "on" : ""}" href="#/${S.ws.slug}/${x[0]}">${ic(x[1])}${x[2]}${x[3] != null ? `<span class="ct">${fmtN(x[3])}</span>` : ""}</a>`).join("");
+  $("#title").textContent = { today: "Today", offers: "Offer tests", warm: "Warm intros", map: "TAM map", accounts: "Accounts", signals: "Signals", segments: "Build TAM", settings: "ICP & signals", api: "Team API", spend: "Spend" }[S.page] || "TAM map";
+  $("#actions").innerHTML = "";
+}
+const actions = (html) => { $("#actions").innerHTML = html; };
+
+// ---------- onboarding ----------
+function renderOnboarding() {
+  $("#nav").innerHTML = ""; $("#foot").innerHTML = ""; $("#wsSel").innerHTML = "";
+  $("#page").innerHTML = `<div class="pad"><div class="empty" style="max-width:620px;margin:40px auto"><b>Map your TAM</b>Give your website. TAM Map writes your ICP, proposes segments, and sets up the signals to watch.<div style="margin-top:16px"><button class="btn btn-primary" onclick="newWsModal()">${ic("plus")} New workspace</button></div></div></div>`;
+}
+function modal(html) { const bg = document.createElement("div"); bg.className = "modal-bg"; bg.innerHTML = `<div class="modal">${html}</div>`; bg.onclick = (e) => { if (e.target === bg) bg.remove(); }; document.body.append(bg); return bg; }
+function newWsModal() {
+  const m = modal(`<h3>New workspace</h3><div class="desc">One workspace per company you sell for.</div>
+    <label class="l">Website</label><input id="nwSite" placeholder="graphed.com">
+    <label class="l">Name <span class="muted">(optional)</span></label><input id="nwName" placeholder="Graphed">
+    <label class="l">Notes <span class="muted">(who you sell to, deal size, who is a bad fit)</span></label><textarea id="nwNotes"></textarea>
+    <div class="desc">Setup reads the site and writes the ICP with one Sonnet call (about 3 credits).</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn btn-outline" id="nwX">Cancel</button><button class="btn btn-primary" id="nwGo">Create</button></div>`);
+  $("#nwX", m).onclick = () => m.remove();
+  $("#nwGo", m).onclick = async () => {
+    try { const r = await api("/api/workspaces", { method: "POST", body: { website: $("#nwSite", m).value.trim(), name: $("#nwName", m).value.trim(), notes: $("#nwNotes", m).value.trim() } }); m.remove(); location.hash = `#/${r.slug}/settings`; toast("Writing your ICP…"); }
+    catch (e) { toast(e.message); }
+  };
+}
+
+// ---------- MAP ----------
+let US_TOPO = null;
+async function usTopo() { if (!US_TOPO) US_TOPO = await (await fetch("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json")).json(); return US_TOPO; }
+
+async function pageMap() {
+  $("#page").style.display = "";
+  actions(`<button class="btn btn-outline" onclick="runJob('rescore')">Rescore</button><button class="btn btn-primary" onclick="go('segments')">${ic("plus")} Add segment</button>`);
+  const o = S.ov = await api(`/api/w/${S.ws.slug}/overview`);
+  if (!o.total) {
+    $("#page").innerHTML = `<div class="pad"><div class="empty"><b>No accounts yet</b>${S.state.segments.length ? "Run a segment to fill your TAM." : "Setup is writing your ICP and segments."}<div style="margin-top:14px"><button class="btn btn-primary" onclick="go('segments')">Build TAM</button></div></div></div>`;
+    return;
+  }
+  const cnt = (f) => o.tiers.filter(f).reduce((s, r) => s + r.n, 0);
+  const T = (t) => cnt((r) => r.tier === t), H = (h) => cnt((r) => r.heat_label === h);
+  $("#page").innerHTML = `<div class="pad">
+    <div class="kpis">
+      <div class="kpi"><div class="k">Accounts in TAM</div><div class="v">${fmtN(o.total)}</div><div class="s">${o.segments.length} segments</div></div>
+      <div class="kpi"><div class="k">Tier A / B</div><div class="v">${fmtN(T("A"))} <span class="muted" style="font-size:15px">/ ${fmtN(T("B"))}</span></div><div class="s">${fmtN(T("C"))} C · ${fmtN(T("D"))} D</div></div>
+      <div class="kpi"><div class="k">Hot / Warm</div><div class="v" style="color:var(--hot)">${fmtN(H("Hot"))} <span class="muted" style="font-size:15px">/ ${fmtN(H("Warm"))}</span></div><div class="s">${fmtN(H("Cold"))} cold</div></div>
+      <div class="kpi"><div class="k">Work now</div><div class="v">${fmtN(o.scatter.filter((a) => a.fit >= 55 && a.heat >= 20).length)}</div><div class="s">good fit and warm</div></div>
+      <div class="kpi"><div class="k">New signals, 7 days</div><div class="v">${fmtN(o.signals7)}</div><div class="s">${o.movers.length} big movers</div></div>
+      <div class="kpi"><div class="k">Credits, 30 days</div><div class="v">${fmtN(Math.round(o.credits30))}</div><div class="s">≈ $${(o.credits30 / 100).toFixed(2)}</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>USA bubble map <div class="seg" id="mGroup"><button data-v="city" class="on">City</button><button data-v="state">State</button></div><div class="seg" id="mColor"><button data-v="heat" class="on">Avg heat</button><button data-v="hot">% hot</button><button data-v="ab">% A/B</button></div></h3>
+        <div class="sub">Bubble size = accounts. Click a bubble to open those accounts.${o.unmapped ? ` ${fmtN(o.unmapped)} accounts are outside the US or have no city yet.` : ""}</div>
+        <div id="usmap" style="height:430px"></div><div class="legend" id="mLegend"></div></div>
+      <div class="card"><h3>Fit × heat</h3><div class="sub">Each dot is an account. Top right = work now. Click a dot.</div><div id="scatter" style="height:300px"></div>
+        <div class="legend">${Object.entries(TIER_C).map(([t, c]) => `<span><i style="background:${c}"></i>Tier ${t}</span>`).join("")}</div>
+        <h3 style="margin-top:14px">Newest signals</h3><div class="feed" id="latest"></div></div>
+    </div>
+    <div class="grid2b">
+      <div class="card"><h3>Segment × tier</h3><div class="sub">Accounts per segment and tier. Color = average heat. Click a cell.</div><div id="matrix"></div></div>
+      <div class="card"><h3>Industries</h3><div class="sub">Box size = accounts. Color = average heat.</div><div id="treemap" style="height:300px"></div></div>
+    </div>
+    <div class="grid2b">
+      <div class="card"><h3>Signals per week</h3><div class="sub">Last 120 days, by signal type.</div><div id="timeline" style="height:230px"></div><div class="legend" id="tlLegend"></div></div>
+      <div class="card"><h3>Movers</h3><div class="sub">Accounts that went up 5+ places at the last rescore.</div><div class="feed" id="movers"></div>
+        <h3 style="margin-top:14px">Pipeline status</h3><div id="status"></div></div>
+    </div></div>`;
+  drawMap("city", "heat");
+  for (const id of ["mGroup", "mColor"]) $("#" + id).onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    [...$("#" + id).children].forEach((x) => x.classList.toggle("on", x === b));
+    drawMap($("#mGroup .on").dataset.v, $("#mColor .on").dataset.v);
+  };
+  drawScatter(); drawMatrix(); drawTreemap(); drawTimeline();
+  $("#latest").innerHTML = o.latest.length ? o.latest.map(sigRow).join("") : `<div class="muted" style="font-size:13px">No signals yet. Run Signals on your top accounts.</div>`;
+  $("#movers").innerHTML = o.movers.length ? o.movers.map((m) => `<div class="r" onclick="openAccount(${m.id})"><span class="mv-up">▲${m.prev_rank - m.rank}</span>${tierB(m.tier)}<span class="n">${esc(m.name)}</span><span class="p">#${m.rank}</span></div>`).join("") : `<div class="muted" style="font-size:13px">No big movers yet.</div>`;
+  const st = Object.fromEntries(o.status.map((r) => [r.status, r.n]));
+  const order = ["NEW", "PROSPECTING", "ENGAGED", "OPPORTUNITY", "CUSTOMER", "NURTURE", "DISQUALIFIED"];
+  const max = Math.max(1, ...Object.values(st));
+  $("#status").innerHTML = order.filter((k) => st[k]).map((k) => `<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin:4px 0;cursor:pointer" onclick="openList({status:'${k}'})"><span style="width:96px" class="muted">${k.toLowerCase()}</span><div style="flex:1;background:var(--muted);border-radius:4px;height:14px"><div style="width:${(100 * st[k]) / max}%;background:var(--primary);height:100%;border-radius:4px"></div></div><span style="width:50px;text-align:right;font-variant-numeric:tabular-nums">${fmtN(st[k])}</span></div>`).join("");
+}
+const sigRow = (s) => `<div class="r" onclick="openAccount(${s.account_id})"><span class="d">${ago(s.occurred_at)}</span><span class="pill" style="background:${SIG_C[s.type] || "#999"}22;color:${SIG_C[s.type] || "#555"}">${esc(S.meta.signalTypes[s.type]?.label || s.type)}</span><span class="n">${esc(s.name)}</span><span class="p">${esc(s.point)}</span></div>`;
+function openList(f) { S.filters = { sort: "priority", ...f }; go("accounts"); }
+
+async function drawMap(group, color) {
+  const el = $("#usmap"); if (!el) return;
+  const W = el.clientWidth, H = el.clientHeight;
+  let topo; try { topo = await usTopo(); } catch { el.innerHTML = `<div class="muted">Could not load the US map shapes.</div>`; return; }
+  const states = topojson.feature(topo, topo.objects.states);
+  const proj = d3.geoAlbersUsa().fitSize([W, H - 8], states);
+  const path = d3.geoPath(proj);
+  let pts = S.ov.bubbles.map((b) => ({ ...b, xy: proj([b.lng, b.lat]) })).filter((b) => b.xy);
+  if (group === "state") {
+    const by = d3.group(pts, (b) => b.state || "?");
+    const cent = Object.fromEntries(states.features.map((f) => [f.properties.name.toLowerCase(), path.centroid(f)]));
+    pts = [...by].map(([st, arr]) => {
+      const n = d3.sum(arr, (b) => b.n);
+      return { state: st, city: null, n, hot: d3.sum(arr, (b) => b.hot), ab: d3.sum(arr, (b) => b.ab), heat: Math.round(d3.sum(arr, (b) => b.heat * b.n) / n), fit: Math.round(d3.sum(arr, (b) => (b.fit || 0) * b.n) / n),
+        xy: cent[String(st).toLowerCase()] || arr[0].xy };
+    }).filter((b) => b.xy && !isNaN(b.xy[0]));
+  }
+  const val = (b) => (color === "heat" ? b.heat : color === "hot" ? (100 * b.hot) / b.n : (100 * b.ab) / b.n);
+  const colorOf = (b) => color === "heat" ? heatScale(b.heat) : d3.interpolateRgb("#e4e4e7", color === "hot" ? "#ff5a00" : "#16a34a")(Math.min(1, val(b) / 60));
+  const r = d3.scaleSqrt().domain([0, d3.max(pts, (b) => b.n) || 1]).range([group === "state" ? 4 : 2.5, group === "state" ? 34 : 22]);
+  const svg = d3.create("svg").attr("width", W).attr("height", H);
+  svg.append("g").selectAll("path").data(states.features).join("path").attr("d", path).attr("fill", "#f4f4f5").attr("stroke", "#fff").attr("stroke-width", 1);
+  svg.append("g").selectAll("circle").data(pts.sort((a, b) => b.n - a.n)).join("circle")
+    .attr("cx", (b) => b.xy[0]).attr("cy", (b) => b.xy[1]).attr("r", (b) => r(b.n)).attr("fill", colorOf).attr("fill-opacity", .82).attr("stroke", "#fff").attr("stroke-width", .8).style("cursor", "pointer")
+    .on("mousemove", (e, b) => showTip(e, `<b>${esc(b.city ? `${b.city}, ${b.state}` : b.state)}</b><br>${fmtN(b.n)} accounts · ${fmtN(b.ab)} tier A/B<br>${fmtN(b.hot)} hot · avg heat ${b.heat} · avg fit ${b.fit ?? "–"}`))
+    .on("mouseleave", hideTip).on("click", (e, b) => { hideTip(); openList(b.city ? { state: b.state, city: b.city } : { state: b.state }); });
+  el.innerHTML = ""; el.append(svg.node());
+  const lg = color === "heat" ? [0, 20, 40, 60].map((v) => `<span><i style="background:${heatScale(v)}"></i>${v}${v === 60 ? "+" : ""}</span>`).join("") + "<span>avg heat</span>"
+    : `<span><i style="background:#e4e4e7"></i>0%</span><span><i style="background:${color === "hot" ? "#ff5a00" : "#16a34a"}"></i>60%+ ${color === "hot" ? "hot" : "tier A/B"}</span>`;
+  $("#mLegend").innerHTML = lg + `<span style="margin-left:auto">${fmtN(d3.sum(pts, (b) => b.n))} accounts on the map</span>`;
+}
+
+function drawScatter() {
+  const el = $("#scatter"); const W = el.clientWidth, H = el.clientHeight, m = { l: 34, r: 8, t: 8, b: 26 };
+  const x = d3.scaleLinear([0, 100], [m.l, W - m.r]), y = d3.scaleLinear([0, 100], [H - m.b, m.t]);
+  const svg = d3.create("svg").attr("width", W).attr("height", H);
+  svg.append("rect").attr("x", x(55)).attr("y", y(100)).attr("width", x(100) - x(55)).attr("height", y(20) - y(100)).attr("fill", "#fff4ea");
+  for (const [q, xx, yy] of [["Work now", 98, 97], ["Warm up", 98, 4], ["Check fit", 2, 97], ["Ignore", 2, 4]]) svg.append("text").attr("x", x(xx)).attr("y", y(yy)).attr("text-anchor", xx > 50 ? "end" : "start").attr("dominant-baseline", yy > 50 ? "hanging" : "auto").attr("font-size", 11).attr("fill", "#a1a1aa").attr("font-weight", 600).text(q);
+  svg.append("g").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickSize(3)).call((g) => g.select(".domain").attr("stroke", "#e4e4e7")).attr("font-size", 10).attr("color", "#71717a");
+  svg.append("g").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(3)).call((g) => g.select(".domain").attr("stroke", "#e4e4e7")).attr("font-size", 10).attr("color", "#71717a");
+  svg.append("text").attr("x", W - m.r).attr("y", H - 2).attr("text-anchor", "end").attr("font-size", 10.5).attr("fill", "#71717a").text("fit →");
+  svg.append("text").attr("x", 2).attr("y", m.t + 2).attr("font-size", 10.5).attr("fill", "#71717a").attr("dominant-baseline", "hanging").text("heat");
+  for (const v of [55]) svg.append("line").attr("x1", x(v)).attr("x2", x(v)).attr("y1", y(0)).attr("y2", y(100)).attr("stroke", "#e4e4e7").attr("stroke-dasharray", "3 3");
+  svg.append("line").attr("x1", x(0)).attr("x2", x(100)).attr("y1", y(20)).attr("y2", y(20)).attr("stroke", "#e4e4e7").attr("stroke-dasharray", "3 3");
+  const jit = (id, k) => (((id * 9301 + 49297 * k) % 233280) / 233280 - 0.5) * 1.6;
+  svg.append("g").selectAll("circle").data(S.ov.scatter).join("circle").attr("cx", (a) => x(Math.min(100, a.fit + jit(a.id, 1)))).attr("cy", (a) => y(Math.min(100, a.heat + jit(a.id, 2))))
+    .attr("r", 3.6).attr("fill", (a) => TIER_C[a.tier] || "#a1a1aa").attr("fill-opacity", .75).style("cursor", "pointer")
+    .on("mousemove", (e, a) => showTip(e, `<b>${esc(a.name)}</b><br>fit ${a.fit} · heat ${a.heat} (${a.heat_label})`)).on("mouseleave", hideTip).on("click", (e, a) => { hideTip(); openAccount(a.id); });
+  el.innerHTML = ""; el.append(svg.node());
+}
+
+function drawMatrix() {
+  const o = S.ov, tiers = ["A", "B", "C", "D"];
+  const cell = (seg, t) => o.matrix.find((r) => r.segment === seg && r.tier === t);
+  const rows = o.segments.filter((s) => o.matrix.some((r) => r.segment === s.id));
+  $("#matrix").innerHTML = rows.length ? `<table class="mx"><tr><th></th>${tiers.map((t) => `<th>${tierB(t)}</th>`).join("")}<th>All</th></tr>${rows.map((s) => {
+    const all = tiers.reduce((n, t) => n + (cell(s.id, t)?.n || 0), 0);
+    return `<tr><td class="nm" title="${esc(s.name)}">${esc(s.name)}</td>${tiers.map((t) => { const c = cell(s.id, t); return c ? `<td class="c" style="background:${heatScale(c.heat)};color:${c.heat > 45 ? "#fff" : "#131316"}" onclick="openList({segment:${s.id},tier:'${t}'})" title="avg heat ${c.heat}">${fmtN(c.n)}</td>` : `<td class="muted">·</td>`; }).join("")}<td class="c" onclick="openList({segment:${s.id}})">${fmtN(all)}</td></tr>`;
+  }).join("")}</table>` : `<div class="muted">No segments with accounts yet.</div>`;
+}
+
+function drawTreemap() {
+  const el = $("#treemap"); const W = el.clientWidth, H = el.clientHeight;
+  const root = d3.hierarchy({ children: S.ov.industries }).sum((d) => d.n);
+  d3.treemap().size([W, H]).paddingInner(2).round(true)(root);
+  const svg = d3.create("svg").attr("width", W).attr("height", H);
+  const g = svg.selectAll("g").data(root.leaves()).join("g").attr("transform", (d) => `translate(${d.x0},${d.y0})`).style("cursor", "pointer")
+    .on("mousemove", (e, d) => showTip(e, `<b>${esc(d.data.industry)}</b><br>${fmtN(d.data.n)} accounts · ${fmtN(d.data.ab)} tier A/B · avg heat ${d.data.heat}`)).on("mouseleave", hideTip)
+    .on("click", (e, d) => { hideTip(); if (d.data.industry !== "unknown") openList({ industry: d.data.industry }); });
+  g.append("rect").attr("width", (d) => d.x1 - d.x0).attr("height", (d) => d.y1 - d.y0).attr("rx", 4).attr("fill", (d) => heatScale(d.data.heat));
+  g.append("text").attr("x", 6).attr("y", 15).attr("font-size", 11.5).attr("font-weight", 600).attr("fill", (d) => (d.data.heat > 45 ? "#fff" : "#131316"))
+    .text((d) => (d.x1 - d.x0 > 60 && d.y1 - d.y0 > 20 ? d.data.industry.slice(0, Math.floor((d.x1 - d.x0) / 7)) : ""));
+  g.append("text").attr("x", 6).attr("y", 29).attr("font-size", 11).attr("fill", (d) => (d.data.heat > 45 ? "#fff" : "#52525b")).text((d) => (d.x1 - d.x0 > 40 && d.y1 - d.y0 > 34 ? fmtN(d.data.n) : ""));
+  el.innerHTML = ""; el.append(svg.node());
+}
+
+function drawTimeline() {
+  const el = $("#timeline"); const W = el.clientWidth, H = el.clientHeight, m = { l: 28, r: 6, t: 6, b: 22 };
+  const data = S.ov.timeline;
+  if (!data.length) { el.innerHTML = `<div class="muted" style="font-size:13px">No signals yet.</div>`; return; }
+  const types = [...new Set(data.map((d) => d.type))];
+  const weeks = [...new Set(data.map((d) => d.week))].sort();
+  const table = weeks.map((w) => Object.fromEntries([["week", w], ...types.map((t) => [t, data.find((d) => d.week === w && d.type === t)?.n || 0])]));
+  const stack = d3.stack().keys(types)(table);
+  const x = d3.scaleBand(weeks, [m.l, W - m.r]).padding(.2), y = d3.scaleLinear([0, d3.max(stack.at(-1), (d) => d[1]) || 1], [H - m.b, m.t]).nice();
+  const svg = d3.create("svg").attr("width", W).attr("height", H);
+  svg.append("g").selectAll("g").data(stack).join("g").attr("fill", (s) => SIG_C[s.key] || "#999").selectAll("rect").data((s) => s.map((d) => ({ ...d, key: s.key }))).join("rect")
+    .attr("x", (d) => x(d.data.week)).attr("y", (d) => y(d[1])).attr("height", (d) => y(d[0]) - y(d[1])).attr("width", x.bandwidth())
+    .on("mousemove", (e, d) => showTip(e, `week of ${d.data.week}<br><b>${esc(S.meta.signalTypes[d.key]?.label || d.key)}</b>: ${d.data[d.key]}`)).on("mouseleave", hideTip);
+  svg.append("g").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(weeks.filter((w, i) => i % Math.ceil(weeks.length / 6) === 0)).tickFormat((w) => w.slice(5)).tickSize(0)).attr("font-size", 10).attr("color", "#71717a").call((g) => g.select(".domain").remove());
+  svg.append("g").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(0)).attr("font-size", 10).attr("color", "#71717a").call((g) => g.select(".domain").remove());
+  el.innerHTML = ""; el.append(svg.node());
+  $("#tlLegend").innerHTML = types.map((t) => `<span><i style="background:${SIG_C[t] || "#999"}"></i>${esc(S.meta.signalTypes[t]?.label || t)}</span>`).join("");
+}
+
+// ---------- ACCOUNTS ----------
+const COLS = [
+  { k: "rank", t: "#", w: 64, sort: "priority" }, { k: "name", t: "Company", w: 250, sort: "name" }, { k: "tier", t: "Tier", w: 56, sort: "fit" },
+  { k: "fit", t: "Fit", w: 92, sort: "fit" }, { k: "heat", t: "Heat", w: 104, sort: "heat" }, { k: "top", t: "Top signal", w: 320 },
+  { k: "industry", t: "Industry", w: 160 }, { k: "employees", t: "Employees", w: 96 }, { k: "revenue", t: "Revenue", w: 84 }, { k: "loc", t: "HQ", w: 170 },
+  { k: "growth12", t: "HC 12m", w: 74 }, { k: "buyers", t: "Buyers", w: 66 }, { k: "status", t: "Status", w: 110 }, { k: "last", t: "Last signal", w: 90 },
+];
+function cellHtml(c, r) {
+  switch (c.k) {
+    case "rank": { const mv = r.prev_rank && r.rank ? r.prev_rank - r.rank : 0; return `<span class="num" style="width:26px">${r.rank ?? ""}</span>${mv >= 1 ? `<span class="mv-up">▲${mv}</span>` : mv <= -1 ? `<span class="mv-dn">▼${-mv}</span>` : ""}`; }
+    case "name": return `${r.logo ? `<img src="${esc(r.logo)}" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="lg"></span>`}<b style="overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</b><span class="muted" style="font-size:12px">${esc(r.domain)}</span>`;
+    case "tier": return tierB(r.tier);
+    case "fit": return `<span class="bar"><i style="width:${r.fit || 0}%;background:${TIER_C[r.tier] || "#a1a1aa"}"></i></span><span class="num">${r.fit ?? "–"}</span>`;
+    case "heat": return heatB(r.heat_label, r.heat);
+    case "top": return r.top_signal ? `<span class="pill" style="background:${SIG_C[r.top_signal.signal_type] || "#999"}22;color:${SIG_C[r.top_signal.signal_type] || "#555"}">${esc(S.meta.signalTypes[r.top_signal.signal_type]?.label || r.top_signal.signal_type)}</span><span style="overflow:hidden;text-overflow:ellipsis">${esc(r.top_signal.signal_point)}</span>` : `<span class="muted">–</span>`;
+    case "industry": return esc(r.industry || "");
+    case "employees": return `<span class="num" style="width:100%">${r.employees ? fmtN(r.employees) : esc(r.employees_range || "–")}</span>`;
+    case "revenue": return `<span class="num" style="width:100%">${esc(r.revenue || "–")}</span>`;
+    case "loc": return esc([r.city, r.state].filter(Boolean).join(", ") || r.country || "");
+    case "growth12": return r.growth12 != null ? `<span class="num" style="width:100%;color:${r.growth12 >= 10 ? "var(--green)" : r.growth12 < 0 ? "var(--red)" : "inherit"}">${r.growth12 > 0 ? "+" : ""}${r.growth12}%</span>` : "";
+    case "buyers": return r.buyers ? `<span class="num" style="width:100%">${r.buyers}</span>` : "";
+    case "status": return `<span class="pill">${esc(String(r.status || "").toLowerCase())}</span>`;
+    case "last": return `<span class="muted">${r.last_signal_at ? ago(r.last_signal_at) + " ago" : ""}</span>`;
+  }
+}
+async function pageAccounts(id) {
+  actions(`<button class="btn btn-outline" id="aCsv">${ic("dl")} CSV</button><button class="btn btn-outline" id="bCsv">${ic("dl")} Buyers CSV</button><div class="seg" style="margin:0"><button id="runEnrich" style="padding:7px 10px">Enrich</button><button id="runSig" style="padding:7px 10px">Signals</button><button id="runFit" style="padding:7px 10px">AI fit</button><button id="runBuy" style="padding:7px 10px">Buyers</button></div>`);
+  const f = S.filters;
+  const segOpts = S.state.segments.map((s) => `<option value="${s.id}" ${String(f.segment) === String(s.id) ? "selected" : ""}>${esc(s.name)}</option>`).join("");
+  const sel = (key, opts, label) => `<select data-f="${key}"><option value="">${label}</option>${opts.map((o) => `<option ${String(f[key] || "") === o ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+  $("#page").style.display = "flex"; $("#page").style.flexDirection = "column";
+  $("#page").innerHTML = `<div class="toolbar">
+      <input class="q" placeholder="Search name or domain" value="${esc(f.q || "")}" data-f="q">
+      ${sel("tier", ["A", "B", "C", "D", "A,B"], "All tiers")} ${sel("heat", ["Hot", "Warm", "Cold", "Hot,Warm"], "All heat")}
+      ${sel("quadrant", ["Work now", "Warm up", "Check fit", "Ignore"], "All quadrants")}
+      <select data-f="segment"><option value="">All segments</option>${segOpts}</select>
+      <select data-f="signal"><option value="">Any signal (30d)</option>${Object.entries(S.meta.signalTypes).map(([k, v]) => `<option value="${k}" ${f.signal === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select>
+      ${sel("status", ["NEW", "PROSPECTING", "ENGAGED", "OPPORTUNITY", "CUSTOMER", "NURTURE", "DISQUALIFIED"], "All statuses")}
+      ${f.state || f.city || f.industry ? `<span class="badge">${esc([f.city, f.state, f.industry].filter(Boolean).join(" · "))} <a href="#" id="clrGeo" style="text-decoration:none">✕</a></span>` : ""}
+      <div class="grow"></div><span class="muted" id="aCount" style="font-size:12px"></span>
+    </div>
+    <div class="gwrap" id="gw"><div class="grow-h" id="gh"></div><div class="rows" id="rows"></div></div>
+    <div class="gfoot" id="gfoot"></div>`;
+  $("#gh").innerHTML = COLS.map((c) => `<div style="width:${c.w}px" class="${c.sort && f.sort === c.sort && c.k !== "tier" ? "on" : ""}" data-s="${c.sort || ""}">${c.t}${c.sort && f.sort === c.sort && c.k !== "tier" ? " ↓" : ""}</div>`).join("");
+  $("#gh").onclick = (e) => { const s = e.target.closest("[data-s]")?.dataset.s; if (s) { f.sort = s; pageAccounts(); } };
+  let deb;
+  $(".toolbar").oninput = (e) => { const k = e.target.dataset.f; if (!k) return; clearTimeout(deb); deb = setTimeout(() => { f[k] = e.target.value || undefined; loadAccounts(); }, e.target.tagName === "INPUT" ? 300 : 0); };
+  if ($("#clrGeo")) $("#clrGeo").onclick = (e) => { e.preventDefault(); delete f.state; delete f.city; delete f.industry; pageAccounts(); };
+  $("#aCsv").onclick = () => { location.href = `/api/w/${S.ws.slug}/accounts.csv?${qs()}`; };
+  $("#bCsv").onclick = () => { location.href = `/api/w/${S.ws.slug}/buyers.csv${S.filters.tier ? `?tier=${encodeURIComponent(S.filters.tier)}` : ""}`; };
+  const scopeRun = (kind, extra = {}) => scopeModal(kind, extra);
+  $("#runEnrich").onclick = () => scopeRun("enrich"); $("#runSig").onclick = () => scopeRun("signals"); $("#runFit").onclick = () => scopeRun("fit"); $("#runBuy").onclick = () => scopeRun("signals", { types: ["buyers"] });
+  $("#gw").onscroll = paint; addEventListener("resize", paint);
+  await loadAccounts();
+  if (id) openAccount(Number(id));
+}
+const qs = () => new URLSearchParams(Object.entries(S.filters).filter(([, v]) => v != null && v !== "")).toString();
+async function loadAccounts() {
+  const r = await api(`/api/w/${S.ws.slug}/accounts?${qs()}&limit=5000`);
+  S.acc = r;
+  if (!$("#rows")) return;
+  $("#aCount").textContent = `${fmtN(r.total)} accounts${r.total > r.rows.length ? ` (first ${fmtN(r.rows.length)})` : ""}`;
+  $("#rows").style.height = r.rows.length * 38 + "px";
+  $("#gfoot").innerHTML = `Rank = 0.55 × fit + 0.45 × heat. Tier A ≥75 fit · B ≥55 · C ≥35. Hot ≥50 heat · Warm ≥20. Heat fades with a ${S.state.workspace.settings?.halfLifeDays || 30}-day half-life.`;
+  paint();
+}
+function paint() {
+  const gw = $("#gw"), rows = $("#rows"); if (!gw || !rows) return;
+  const h = 38, from = Math.max(0, Math.floor(gw.scrollTop / h) - 10), to = Math.min(S.acc.rows.length, from + Math.ceil(gw.clientHeight / h) + 20);
+  rows.innerHTML = S.acc.rows.slice(from, to).map((r, i) => `<div class="row ${S.sel === r.id ? "sel" : ""}" style="top:${(from + i) * h}px" data-id="${r.id}">${COLS.map((c) => `<div style="width:${c.w}px">${cellHtml(c, r) ?? ""}</div>`).join("")}</div>`).join("") ||
+    `<div class="pad muted">No accounts match these filters.</div>`;
+  rows.onclick = (e) => { const id = e.target.closest(".row")?.dataset.id; if (id) openAccount(Number(id)); };
+}
+
+function scopeModal(kind, extra = {}) {
+  const C = S.meta.collectors.filter((c) => c !== "job_change" || (S.state.workspace.settings?.champions || []).length);
+  const cost = { enrich: "0.92 credits per account (Apollo)", fit: "about 0.02 credits per account (Haiku)", signals: "hiring 0.92 · news 0.12 · each custom question 0.58 · buyers ≈0 · feeds ≈0 per account" }[kind];
+  const ids = S.page === "accounts" ? S.acc.rows.slice(0, 5000).map((r) => r.id) : [];
+  const m = modal(`<h3>${{ enrich: "Enrich accounts", signals: extra.types?.[0] === "buyers" ? "Find buyers" : "Check signals", fit: "AI fit score" }[kind]}</h3>
+    <div class="desc">${cost}. Stops at the budget.</div>
+    <label class="l">Which accounts</label><select id="smScope"><option value="top">Top of the ranked list</option>${ids.length ? `<option value="view">The accounts in this view (${fmtN(ids.length)})</option>` : ""}<option value="ab">Tier A and B</option></select>
+    <div class="two"><div><label class="l">How many</label><input id="smLimit" type="number" value="${S.meta.testSize}"></div><div><label class="l">Budget (credits)</label><input id="smBudget" type="number" value="${S.meta.defaultBudget}"></div></div>
+    ${kind === "signals" && !extra.types ? `<label class="l">Signals</label><div class="chips" id="smTypes">${C.map((c) => `<label style="display:flex;gap:5px;align-items:center;font-size:13px;margin-right:10px"><input type="checkbox" value="${c}" ${["hiring", "news", "custom", "feeds"].includes(c) ? "checked" : ""}>${c.replace("_", " ")}</label>`).join("")}</div>` : ""}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn btn-outline" id="smX">Cancel</button><button class="btn btn-primary" id="smGo">Run</button></div>`);
+  $("#smX", m).onclick = () => m.remove();
+  $("#smGo", m).onclick = async () => {
+    const sc = $("#smScope", m).value, limit = Number($("#smLimit", m).value) || 25;
+    const body = { budget: Number($("#smBudget", m).value) || S.meta.defaultBudget, limit, ...extra };
+    if (sc === "view") body.ids = ids.slice(0, limit); if (sc === "ab") body.tiers = ["A", "B"];
+    if ($("#smTypes", m)) body.types = [...m.querySelectorAll("#smTypes input:checked")].map((x) => x.value);
+    await runJob(kind, body); m.remove();
+  };
+}
+async function runJob(kind, body = {}) { await api(`/api/w/${S.ws.slug}/run/${kind}`, { method: "POST", body }); toast(`${kind} queued`); await loadState(); }
+
+// ---------- account drawer ----------
+async function openAccount(id) {
+  S.sel = id; paint();
+  const d = $("#drawer");
+  d.classList.add("open");
+  d.innerHTML = `<div class="dh"><div class="muted">Loading…</div></div>`;
+  const a = await api(`/api/w/${S.ws.slug}/accounts/${id}`);
+  const c = a.company || {};
+  const watch = (S.state.workspace.settings?.techWatch || []).map((x) => x.toLowerCase());
+  const reason = (r) => `<div class="reason"><span class="ic ${r.ok === true ? "ok" : r.ok === false ? "no" : "meh"}">${r.ok === true ? "✓" : r.ok === false ? "✕" : "·"}</span><span>${esc(r.text)}</span></div>`;
+  const custom = Object.entries(c.custom || {});
+  d.innerHTML = `<div class="dh">${c.logo ? `<img class="lg" src="${esc(c.logo)}" onerror="this.style.visibility='hidden'">` : `<span class="lg"></span>`}
+      <div style="flex:1;min-width:0"><h2>${esc(a.name)}</h2><div class="muted" style="font-size:13px"><a href="https://${esc(a.domain)}" target="_blank" rel="noopener">${esc(a.domain)}</a>${c.linkedin ? ` · <a href="${esc(c.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>` : ""}</div>
+      <div class="meta">${tierB(a.tier)} ${heatB(a.heat_label, a.heat)} <span class="badge">fit ${a.fit ?? "–"}</span> <span class="badge">#${a.rank ?? "–"}</span> <span class="pill">${esc(a.quadrant)}</span></div></div>
+      <button class="btn btn-ghost btn-xs" id="dX">${ic("x")}</button></div>
+    <div class="dacts"><button class="btn btn-outline btn-xs" data-k="enrich">Enrich</button><button class="btn btn-outline btn-xs" data-k="signals">Check signals</button><button class="btn btn-outline btn-xs" data-k="buyers">Find buyers</button>
+      <select id="dStatus" style="width:auto;height:26px;font-size:12px;margin-left:auto">${["NEW", "PROSPECTING", "ENGAGED", "OPPORTUNITY", "CUSTOMER", "NURTURE", "DISQUALIFIED", "CHURNED"].map((s) => `<option ${a.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+    <div class="db">
+      <h4>Why it's ${esc(a.heat_label.toLowerCase())}</h4>${(a.heat_reasons || []).length ? a.heat_reasons.map((r) => `<div class="reason"><span class="ic" style="color:${SIG_C[r.signal_type]}">●</span><span><b>+${r.points}</b> ${esc(r.signal_point)} <span class="muted" style="font-size:12px">${ago(r.occurred_at)}${r.url ? ` · <a href="${esc(r.url)}" target="_blank" rel="noopener">source</a>` : ""}</span></span></div>`).join("") : `<div class="muted" style="font-size:13px">No signals yet.</div>`}
+      <h4>Why tier ${esc(a.tier || "–")}</h4>${(a.fit_reasons || []).map(reason).join("") || `<div class="muted">Not scored yet.</div>`}
+      ${(a.warm || []).length ? `<h4>Warm paths (${a.warm.length})</h4>${a.warm.map((w) => `<div class="reason"><span class="ic" style="color:#e11d48">●</span><span><b>${esc(w.owner)}</b> knows ${w.linkedin ? `<a href="${esc(w.linkedin)}" target="_blank" rel="noopener">${esc(w.name)}</a>` : esc(w.name)}${w.title ? `, ${esc(w.title)}` : ""}</span></div>`).join("")}` : ""}
+      ${(a.touches || []).length ? `<h4>Touches (${a.touches.length})</h4>${a.touches.map((t) => `<div class="reason"><span class="st ${esc(t.outcome)}">${esc(t.outcome)}</span><span>${new Date(t.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}${t.email ? ` · ${esc(t.email)}` : ""}${t.offer ? ` · offer ${esc(t.offer)}` : ""}</span></div>`).join("")}${a.last_touched_at ? `<div class="desc">Off the Today list until ${new Date(new Date(a.last_touched_at).getTime() + (S.state.workspace.settings?.outbound?.cooldownDays || 45) * 864e5).toLocaleDateString("en-US", { month: "short", day: "numeric" })}.</div>` : ""}` : ""}
+      ${custom.length ? `<h4>Custom fields</h4>${custom.map(([k, v]) => `<div class="cf"><b>${esc(v.label)}</b>: <span class="${v.value === "Yes" ? "ok" : "meh"}" style="font-weight:600">${esc(v.value)}</span><div style="margin-top:3px">${esc(v.reasoning)}</div>${v.citations?.length ? `<div class="cit">${v.citations.map((x, i) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">[${i + 1}] ${esc(String(x.title || x.url).slice(0, 40))}</a>`).join("")}</div>` : ""}</div>`).join("")}` : ""}
+      <h4>Company</h4><div class="kv">
+        ${[["Sells", c.sells], ["Industry", c.industry], ["Employees", c.employees ? fmtN(c.employees) : c.employees_range], ["Revenue", c.revenue_printed || (c.revenue ? "$" + fmtN(c.revenue) : "")], ["Founded", c.founded], ["HQ", [c.city, c.state, c.country].filter(Boolean).join(", ")],
+          ["Headcount 6 / 12 / 24m", [c.growth6, c.growth12, c.growth24].some((x) => x != null) ? [c.growth6, c.growth12, c.growth24].map((x) => (x == null ? "–" : `${x > 0 ? "+" : ""}${x}%`)).join(" / ") : ""],
+          ["Web traffic", c.visits ? `${fmtN(c.visits)}/mo${c.traffic3m != null ? ` (${c.traffic3m > 0 ? "+" : ""}${c.traffic3m}% 3m)` : ""}` : ""],
+          ["Total funding", c.total_funding_printed || (c.total_funding ? "$" + fmtN(c.total_funding) : "")], ["Last round", [c.latest_round, c.latest_round_date && String(c.latest_round_date).slice(0, 10)].filter(Boolean).join(" · ")],
+          ["Segments", (a.segment_names || []).map((s) => s.name).join(", ")], ["Enriched", a.enriched_at ? ago(a.enriched_at) + " ago" : "not yet"]].filter(([, v]) => v).map(([k, v]) => `<div class="k">${k}</div><div>${esc(v)}</div>`).join("")}
+      </div>
+      ${c.description ? `<p style="font-size:13px;color:#3f3f46;margin:10px 0 0">${esc(c.description)}</p>` : ""}
+      <h4>Buyers (${a.contacts.length})</h4>${a.contacts.length ? `<table class="t">${a.contacts.map((p) => `<tr><td><b>${esc(p.name)}</b><div class="muted" style="font-size:12px">${esc(p.title || "")}</div></td><td>${p.email ? `<code>${esc(p.email)}</code> <span class="pill" style="${p.email_status === "ok" ? "background:#dcfce7;color:#166534" : ""}">${esc(p.email_status || "unverified")}</span>` : `<span class="muted">no email</span>`}</td><td>${p.linkedin ? `<a href="${esc(p.linkedin)}" target="_blank" rel="noopener">in</a>` : ""}</td></tr>`).join("")}</table>` : `<div class="muted" style="font-size:13px">Click Find buyers (GetLeads, almost free).</div>`}
+      <h4>Signals (${a.signals.length})</h4>${a.signals.map((s) => `<div class="sig ${Date.now() - new Date(s.occurred_at) < 30 * 864e5 ? "hot" : ""}"><div class="t">${new Date(s.occurred_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} · ${esc(S.meta.signalTypes[s.type]?.label || s.type)}</div>${esc(s.point)}${s.url ? ` <a href="${esc(s.url)}" target="_blank" rel="noopener" class="muted">↗</a>` : ""}</div>`).join("") || `<div class="muted" style="font-size:13px">None yet.</div>`}
+      ${(c.funding_events || []).length ? `<h4>Funding</h4><table class="t">${c.funding_events.map((f) => `<tr><td>${esc(String(f.date || "").slice(0, 10))}</td><td>${esc(f.type || "")}</td><td>${f.amount ? "$" + esc(f.amount) : ""}</td><td class="muted" style="font-size:12px">${esc(f.investors || "")}</td></tr>`).join("")}</table>` : ""}
+      ${(a.tech || []).length ? `<h4>Tech stack (${a.tech.length})</h4><div class="chips">${[...a.tech].sort((x, y) => (watch.some((w) => y.toLowerCase().includes(w)) - watch.some((w) => x.toLowerCase().includes(w)))).slice(0, 80).map((t) => `<span class="${watch.some((w) => t.toLowerCase().includes(w)) ? "w" : ""}">${esc(t)}</span>`).join("")}</div>` : ""}
+    </div>`;
+  $("#dX").onclick = closeDrawer;
+  d.querySelector(".dacts").onclick = async (e) => {
+    const k = e.target.dataset.k; if (!k) return;
+    await runJob(k === "buyers" ? "signals" : k, { ids: [a.id], budget: 20, ...(k === "buyers" ? { types: ["buyers"] } : k === "signals" ? { types: ["hiring", "news", "custom", "buyers"] } : { force: true }) });
+  };
+  $("#dStatus").onchange = async (e) => { await api(`/api/w/${S.ws.slug}/accounts/${a.id}`, { method: "PUT", body: { status: e.target.value } }); toast("Status saved"); };
+}
+function closeDrawer() { $("#drawer").classList.remove("open"); S.sel = null; paint(); }
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
+// ---------- SIGNALS ----------
+async function pageSignals() {
+  $("#page").style.display = "";
+  const f = S.sigF || (S.sigF = { days: "30" });
+  const rows = await api(`/api/w/${S.ws.slug}/signals?${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}&limit=1000`);
+  const counts = d3.rollup(rows, (v) => v.length, (r) => r.type);
+  actions(`<button class="btn btn-primary" onclick="scopeModal('signals')">Check signals</button>`);
+  $("#page").innerHTML = `<div class="pad"><div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
+      <select id="sgDays" style="width:auto">${["7", "30", "90", "365"].map((d) => `<option value="${d}" ${f.days === d ? "selected" : ""}>Last ${d} days</option>`).join("")}</select>
+      <select id="sgTier" style="width:auto"><option value="">All tiers</option>${["A", "B", "A,B", "C", "D"].map((t) => `<option ${f.tier === t ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <div class="chips" id="sgTypes"><span class="${!f.type ? "w" : ""}" data-t="" style="cursor:pointer">All ${rows.length}</span>${[...counts].sort((a, b) => b[1] - a[1]).map(([t, n]) => `<span data-t="${t}" class="${f.type === t ? "w" : ""}" style="cursor:pointer">${esc(S.meta.signalTypes[t]?.label || t)} ${n}</span>`).join("")}</div></div>
+    <div class="card"><div class="feed">${rows.map(sigRow).join("") || `<div class="muted">No signals in this window.</div>`}</div></div>
+    <div class="desc" style="margin-top:10px">Inbound signals (website visits, demo requests, forms) arrive through the webhook on the Team API page.</div></div>`;
+  $("#sgDays").onchange = (e) => { f.days = e.target.value; pageSignals(); };
+  $("#sgTier").onchange = (e) => { f.tier = e.target.value; pageSignals(); };
+  $("#sgTypes").onclick = (e) => { const t = e.target.dataset.t; if (t === undefined) return; f.type = t; pageSignals(); };
+}
+
+// ---------- SEGMENTS ----------
+async function pageSegments() {
+  $("#page").style.display = "";
+  actions(`<button class="btn btn-primary" id="addSeg">${ic("plus")} New segment</button>`);
+  const src = Object.fromEntries(S.meta.sources.map((s) => [s.id, s]));
+  const segs = S.state.segments;
+  $("#page").innerHTML = `<div class="pad">
+    <div class="desc" style="margin:0 0 12px">A segment is one search that adds companies to your TAM. <b>Test</b> adds the first ${S.meta.testSize}; check them, then <b>Run all</b>. New accounts get an AI fit score and a spot on the map.</div>
+    ${segs.length ? `<table class="t"><tr><th>Segment</th><th>Source</th><th>Search</th><th>Status</th><th style="text-align:right">Accounts</th><th style="text-align:right">Full run</th><th></th></tr>${segs.map((s) => `<tr>
+      <td><b>${esc(s.name)}</b></td><td>${esc(src[s.source]?.name || s.source)}</td>
+      <td class="muted" style="font-size:12px;max-width:340px">${esc(Object.entries(s.inputs || {}).filter(([k]) => k !== "max").map(([k, v]) => `${k}: ${String(v).slice(0, 120)}`).join(" · "))}</td>
+      <td><span class="pill">${esc(s.status)}</span></td><td style="text-align:right">${s.found ? `<a href="#" onclick="openList({segment:${s.id}});return false">${fmtN(s.found)}</a>` : "–"}</td>
+      <td style="text-align:right" class="muted">${s.est ? `${fmtN(s.est.rows)} · ~${s.est.credits} cr` : ""}</td>
+      <td style="white-space:nowrap;text-align:right"><button class="btn btn-outline btn-xs" onclick="editSeg(${s.id})">Edit</button> <button class="btn btn-outline btn-xs" onclick="runSeg(${s.id},'test')" ${s.status === "running" ? "disabled" : ""}>Test ${S.meta.testSize}</button> <button class="btn btn-primary btn-xs" onclick="runSeg(${s.id},'all')" ${s.status === "running" ? "disabled" : ""}>Run all</button> <button class="btn btn-ghost btn-xs btn-danger" onclick="delSeg(${s.id})">${ic("x")}</button></td></tr>`).join("")}</table>`
+      : `<div class="empty"><b>No segments yet</b>Setup proposes some from your website, or add your own.</div>`}
+    <h3 style="font-size:14px;margin:22px 0 8px">Sources</h3><div class="grid2b">${S.meta.sources.map((s) => `<div class="card"><h3>${esc(s.name)}</h3><div class="sub">${s.rate ? `${s.rate} credits / ${s.unit}` : "free"}${s.tool ? ` · <code>${esc(s.tool)}</code>` : ""}</div><div style="font-size:13px">${esc(s.desc)}</div></div>`).join("")}</div></div>`;
+  $("#addSeg").onclick = () => editSeg(null);
+}
+function editSeg(id) {
+  const s = id ? S.state.segments.find((x) => x.id === id) : { source: "semantic", inputs: {}, name: "" };
+  const m = modal(`<h3>${id ? "Edit segment" : "New segment"}</h3>
+    <label class="l">Name</label><input id="sgName" value="${esc(s.name)}">
+    <label class="l">Source</label><select id="sgSrc">${S.meta.sources.map((x) => `<option value="${x.id}" ${x.id === s.source ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+    <div id="sgIn"></div><div class="desc" id="sgEst"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn btn-outline" id="sgX">Cancel</button><button class="btn btn-primary" id="sgSave">Save</button></div>`);
+  const draw = () => {
+    const src = S.meta.sources.find((x) => x.id === $("#sgSrc", m).value);
+    $("#sgIn", m).innerHTML = `<div class="desc">${esc(src.desc)}</div>` + src.inputs.map((i) => {
+      const v = s.source === src.id && s.inputs[i.key] != null ? s.inputs[i.key] : i.default;
+      const big = ["query", "domains", "customers"].includes(i.key);
+      return `<label class="l">${esc(i.label)}</label>${big ? `<textarea data-k="${i.key}">${esc(v)}</textarea>` : `<input data-k="${i.key}" value="${esc(v)}">`}`;
+    }).join("");
+  };
+  draw();
+  $("#sgSrc", m).onchange = draw;
+  $("#sgX", m).onclick = () => m.remove();
+  $("#sgSave", m).onclick = async () => {
+    const inputs = Object.fromEntries([...m.querySelectorAll("[data-k]")].map((x) => [x.dataset.k, x.value]));
+    const body = { name: $("#sgName", m).value || $("#sgSrc", m).selectedOptions[0].text, source: $("#sgSrc", m).value, inputs };
+    if (id) await api(`/api/segments/${id}`, { method: "PUT", body }); else await api(`/api/w/${S.ws.slug}/segments`, { method: "POST", body });
+    m.remove(); await loadState(); renderShell(); pageSegments();
+  };
+}
+async function runSeg(id, mode) {
+  const s = S.state.segments.find((x) => x.id === id);
+  if (mode === "all" && s.est?.credits > 50 && !confirm(`Full run: about ${s.est.credits} credits ($${(s.est.credits / 100).toFixed(2)}) for ${s.est.rows} companies, plus AI fit. Run it?`)) return;
+  await api(`/api/segments/${id}/run`, { method: "POST", body: { mode, budget: mode === "all" ? Math.max(100, Math.ceil((s.est?.credits || 0) * 1.3) + 20) : 60 } });
+  toast(mode === "all" ? "Full run queued" : `Testing ${S.meta.testSize}…`); await loadState(); pageSegments();
+}
+async function delSeg(id) { if (!confirm("Delete this segment? Its accounts stay.")) return; await api(`/api/segments/${id}`, { method: "DELETE" }); await loadState(); renderShell(); pageSegments(); }
+
+// ---------- SETTINGS ----------
+const lst = (a) => (a || []).join(", ");
+const unl = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
+async function pageSettings() {
+  $("#page").style.display = "";
+  const w = S.state.workspace, i = w.icp || {}, s = w.settings || {};
+  const setup = S.state.jobs.find((j) => j.kind === "setup" && ["queued", "running"].includes(j.status));
+  actions(`<button class="btn btn-outline" id="reIcp">Rewrite ICP from website</button><button class="btn btn-primary" id="saveSet">Save + rescore</button>`);
+  const W = S.meta.signalTypes;
+  $("#page").innerHTML = `<div class="pad form">${setup ? `<div class="card" style="margin-bottom:14px;background:var(--primary-soft);border-color:#ffd9b5">Setup is reading ${esc(w.website)} and writing your ICP…</div>` : ""}
+    <div class="box"><h3>Ideal customer (fit → tier)</h3>
+      <div class="two"><div><label class="l">Name</label><input id="wName" value="${esc(w.name)}"></div><div><label class="l">Website</label><input id="wSite" value="${esc(w.website)}"></div></div>
+      <label class="l">What you sell</label><input id="iBiz" value="${esc(i.business)}">
+      <label class="l">Ideal customer, in words <span class="muted">(the AI fit score reads this)</span></label><textarea id="iSum">${esc(i.summary)}</textarea>
+      <div class="two"><div><label class="l">Industries</label><input id="iInd" value="${esc(lst(i.industries))}"></div><div><label class="l">Keywords</label><input id="iKw" value="${esc(lst(i.keywords))}"></div></div>
+      <label class="l">Exclude (bad-fit words)</label><input id="iEx" value="${esc(lst(i.exclude))}">
+      <div class="three"><div><label class="l">Employees min</label><input id="iEmin" type="number" value="${i.employeesMin || ""}"></div><div><label class="l">Employees max</label><input id="iEmax" type="number" value="${i.employeesMax || ""}"></div><div><label class="l">Countries</label><input id="iCo" value="${esc(lst(i.countries))}"></div></div>
+      <div class="three"><div><label class="l">Revenue min ($)</label><input id="iRmin" type="number" value="${i.revenueMin || ""}"></div><div><label class="l">Revenue max ($)</label><input id="iRmax" type="number" value="${i.revenueMax || ""}"></div><div><label class="l">US states only <span class="muted">(names)</span></label><input id="iSt" value="${esc(lst(i.states))}"></div></div>
+      <label class="l">Buyer titles <span class="muted">(Find buyers uses these)</span></label><input id="iBuy" value="${esc(lst(i.buyers))}">
+    </div>
+    <div class="box"><h3>Signals (heat)</h3>
+      <label class="l">Hiring roles that show the pain <span class="muted">(empty = any new job post)</span></label><input id="sRoles" value="${esc(lst(s.hiringRoles))}">
+      <label class="l">Tools to watch <span class="muted">(competitors or tools your buyers use → tech match + tech change)</span></label><input id="sTech" value="${esc(lst(s.techWatch))}">
+      <label class="l">Your investors <span class="muted">(→ shared investor)</span></label><input id="sInv" value="${esc(lst(s.investors))}">
+      <label class="l">Custom signals <span class="muted">(yes/no questions, answered per account by Exa with citations · 0.58 credits each)</span></label>
+      <div id="cqs">${(s.custom || []).map(cqRow).join("")}</div><button class="btn btn-outline btn-xs" id="addCq" style="margin-top:6px">${ic("plus")} Question</button>
+      <label class="l">Champions to follow <span class="muted">(one per line: name | LinkedIn URL | company | domain · 3.45 credits per check, weekly)</span></label>
+      <textarea id="sCh">${esc((s.champions || []).map((c) => [c.name, c.linkedin, c.company, c.domain].join(" | ")).join("\n"))}</textarea>
+      <label class="l">Weights <span class="muted">(points per signal; blank = default)</span></label>
+      <div class="three" style="gap:4px 14px">${Object.entries(W).map(([k, v]) => `<div style="display:flex;align-items:center;gap:6px;font-size:12.5px"><span style="flex:1">${esc(v.label)}</span><input data-w="${k}" type="number" placeholder="${v.weight}" value="${s.weights?.[k] ?? ""}" style="width:64px;height:28px"></div>`).join("")}</div>
+      <div class="three"><div><label class="l">Heat half-life (days)</label><input id="sHl" type="number" value="${s.halfLifeDays || 30}"></div><div><label class="l">Headcount growth signal at (%)</label><input id="sHc" type="number" value="${s.headcountGrowthMin ?? 15}"></div><div><label class="l">Traffic growth signal at (%)</label><input id="sTg" type="number" value="${s.trafficGrowthMin ?? 30}"></div></div>
+    </div>
+    <div class="box"><h3>Daily refresh (${esc(S.meta.daily)})</h3>
+      <label class="l"><input type="checkbox" id="dOn" ${s.daily !== false ? "checked" : ""}> On <span class="muted">(spends up to the daily budget every day)</span></label>
+      <div class="desc">Every morning: funding + M&A feeds for all accounts, enrich new accounts, and re-check signals on these tiers when they are older than the refresh window.</div>
+      <div class="three"><div><label class="l">Tiers</label><input id="dTiers" value="${esc(lst(s.refreshTiers || ["A", "B"]))}"></div><div><label class="l">Refresh every (days)</label><input id="dDays" type="number" value="${s.refreshDays || 7}"></div><div><label class="l">Daily budget (credits)</label><input id="dBud" type="number" value="${s.dailyBudget ?? 200}"></div></div>
+      <label class="l">Daily signal types</label><input id="dTypes" value="${esc(lst(s.dailyTypes || ["hiring", "news", "custom"]))}">
+    </div></div>`;
+  $("#addCq").onclick = () => $("#cqs").insertAdjacentHTML("beforeend", cqRow({ id: "q" + Date.now().toString(36), label: "", question: "", weight: 25 }));
+  $("#cqs").onclick = (e) => { if (e.target.closest(".cqDel")) e.target.closest(".cq").remove(); };
+  $("#reIcp").onclick = async () => {
+    if (!confirm("Read the website again and rewrite the ICP fields and propose new segments (about 3 credits)? Your signal settings stay.")) return;
+    await api(`/api/w/${S.ws.slug}`, { method: "PUT", body: { website: $("#wSite").value } });
+    await api(`/api/w/${S.ws.slug}/setup`, { method: "POST", body: { notes: i.notes || "", reset: true } });
+    toast("Rewriting the ICP…"); await loadState(); pageSettings();
+  };
+  $("#saveSet").onclick = async () => {
+    const v = (id) => $("#" + id).value;
+    const icp = { ...i, business: v("iBiz"), summary: v("iSum"), industries: unl(v("iInd")).map((x) => x.toLowerCase()), keywords: unl(v("iKw")).map((x) => x.toLowerCase()), exclude: unl(v("iEx")).map((x) => x.toLowerCase()),
+      employeesMin: Number(v("iEmin")) || 0, employeesMax: Number(v("iEmax")) || 0, revenueMin: Number(v("iRmin")) || 0, revenueMax: Number(v("iRmax")) || 0, countries: unl(v("iCo")), states: unl(v("iSt")), buyers: unl(v("iBuy")) };
+    const weights = Object.fromEntries([...document.querySelectorAll("[data-w]")].filter((x) => x.value !== "").map((x) => [x.dataset.w, Number(x.value)]));
+    const custom = [...document.querySelectorAll(".cq")].map((r) => ({ id: r.dataset.id, label: $(".cqL", r).value, question: $(".cqQ", r).value, weight: Number($(".cqW", r).value) || 25 })).filter((q) => q.question);
+    const champions = v("sCh").split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((p) => p[1]).map(([name, linkedin, company, domain]) => ({ name, linkedin, company, domain }));
+    const settings = { ...s, hiringRoles: unl(v("sRoles")), techWatch: unl(v("sTech")), investors: unl(v("sInv")), custom, champions, weights, halfLifeDays: Number(v("sHl")) || 30, headcountGrowthMin: Number(v("sHc")) || 15, trafficGrowthMin: Number(v("sTg")) || 30,
+      daily: $("#dOn").checked, refreshTiers: unl(v("dTiers")).map((x) => x.toUpperCase()), refreshDays: Number(v("dDays")) || 7, dailyBudget: Number(v("dBud")) || 0, dailyTypes: unl(v("dTypes")) };
+    await api(`/api/w/${S.ws.slug}`, { method: "PUT", body: { name: v("wName"), website: v("wSite"), icp, settings } });
+    toast("Saved and rescored"); await loadState();
+  };
+}
+const cqRow = (q) => `<div class="cq" data-id="${esc(q.id)}" style="display:grid;grid-template-columns:150px 1fr 64px 30px;gap:6px;margin-bottom:6px"><input class="cqL" placeholder="Label" value="${esc(q.label)}"><input class="cqQ" placeholder="Does the company … ?" value="${esc(q.question)}"><input class="cqW" type="number" value="${q.weight ?? 25}" title="points"><button class="btn btn-ghost btn-xs cqDel">${ic("x")}</button></div>`;
+
+// ---------- TEAM API ----------
+async function pageApi() {
+  $("#page").style.display = "";
+  const keys = await api("/api/keys");
+  const base = location.origin, w = S.state.workspace;
+  actions(`<button class="btn btn-primary" id="newKey">${ic("plus")} New read-only key</button>`);
+  $("#page").innerHTML = `<div class="pad form">
+    <div class="box"><h3>Read-only API for your team</h3><div class="desc">GET only. Anyone with a key can read every workspace: accounts, scores, reasons, signals, buyers. Nothing can be changed or deleted with a key. Keys are stored as a hash and shown once.</div>
+      <table class="t" style="margin-top:10px"><tr><th>Name</th><th>Key</th><th>Created</th><th>Last used</th><th></th></tr>${keys.map((k) => `<tr><td>${esc(k.name)}</td><td><code>tam_…${esc(k.hint)}</code></td><td>${ago(k.created_at)} ago</td><td>${k.last_used ? ago(k.last_used) + " ago" : "never"}</td><td style="text-align:right">${k.revoked_at ? `<span class="pill">revoked</span>` : `<button class="btn btn-ghost btn-xs btn-danger" onclick="revoke(${k.id})">Revoke</button>`}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">No keys yet.</td></tr>`}</table>
+      <h3>Endpoints</h3>
+      <pre class="keybox" style="white-space:pre-wrap">GET ${base}/v1                                   list of endpoints
+GET ${base}/v1/workspaces
+GET ${base}/v1/workspaces/${w.slug}/accounts?tier=A,B&heat=Hot&sort=priority&limit=100
+GET ${base}/v1/workspaces/${w.slug}/accounts/&lt;id&gt;       fit + heat reasons, signals, buyers, custom fields
+GET ${base}/v1/workspaces/${w.slug}/accounts.csv?quadrant=Work%20now
+GET ${base}/v1/workspaces/${w.slug}/signals?days=7&type=funding,hiring
+GET ${base}/v1/workspaces/${w.slug}/overview              map bubbles, matrix, industries, timeline
+GET ${base}/v1/workspaces/${w.slug}/segments</pre>
+      <pre class="keybox" style="white-space:pre-wrap">curl -H "Authorization: Bearer tam_…" "${base}/v1/workspaces/${w.slug}/accounts?tier=A&heat=Hot,Warm"</pre>
+      <div class="desc">Filters on accounts: tier, heat, status, segment, state, city, industry, q, quadrant (Work now · Warm up · Check fit · Ignore), signal (type seen in the last 30 days), sort (priority · heat · fit · name · movers · recent), limit ≤ 5000, offset.</div></div>
+    <div class="box"><h3>Inbound webhook (write-only)</h3><div class="desc">Send website visits (RB2B, Clearbit Reveal, Vector, Warmly…), demo requests, form fills, sign-ups and email replies. The company is matched by domain or email, created if new, and rescored at once.</div>
+      <pre class="keybox" style="white-space:pre-wrap">POST ${base}${esc(w.inbound_path)}
+{"domain":"acme.com","type":"web_visit","detail":"/pricing","source":"rb2b"}
+types: web_visit · demo_request · form · signup · email_reply   (or an array, or {"events":[…]})</pre>
+      <button class="btn btn-outline btn-xs" id="rotIn">Replace webhook token</button></div></div>`;
+  $("#newKey").onclick = async () => {
+    const name = prompt("Key name (who uses it)?", "team"); if (!name) return;
+    const { key } = await api("/api/keys", { method: "POST", body: { name } });
+    const m = modal(`<h3>New read-only key</h3><div class="desc">Copy it now. It is not shown again.</div><div class="keybox" style="margin-top:10px">${esc(key)}</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn btn-outline" id="kCopy">Copy</button><button class="btn btn-primary" id="kOk">Done</button></div>`);
+    $("#kCopy", m).onclick = () => navigator.clipboard.writeText(key).then(() => toast("Copied"));
+    $("#kOk", m).onclick = () => { m.remove(); pageApi(); };
+  };
+  $("#rotIn").onclick = async () => { if (!confirm("Replace the token? Tools using the old URL stop working.")) return; await api(`/api/w/${S.ws.slug}/inbound-token`, { method: "POST" }); await loadState(); pageApi(); };
+}
+async function revoke(id) { if (!confirm("Revoke this key?")) return; await api(`/api/keys/${id}`, { method: "DELETE" }); pageApi(); }
+
+// ---------- SPEND ----------
+async function pageSpend() {
+  $("#page").style.display = "";
+  const r = await api(`/api/w/${S.ws.slug}/spend`);
+  const tot = r.byWhat.reduce((s, x) => s + x.credits, 0);
+  $("#page").innerHTML = `<div class="pad form"><div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><div class="k">Total credits</div><div class="v">${fmtN(Math.round(tot))}</div><div class="s">≈ $${(tot / 100).toFixed(2)}</div></div></div>
+    <div class="card" style="margin-bottom:14px"><h3>By day (60 days)</h3><div id="spDay" style="height:160px"></div></div>
+    <div class="card"><table class="t"><tr><th>What</th><th style="text-align:right">Calls</th><th style="text-align:right">Credits</th></tr>${r.byWhat.map((x) => `<tr><td>${esc(x.what)}</td><td style="text-align:right">${fmtN(x.calls)}</td><td style="text-align:right">${x.credits.toFixed(2)}</td></tr>`).join("")}</table></div></div>`;
+  const el = $("#spDay"), W = el.clientWidth, H = 160;
+  if (!r.byDay.length) return;
+  const x = d3.scaleBand(r.byDay.map((d) => d.day), [30, W]).padding(.2), y = d3.scaleLinear([0, d3.max(r.byDay, (d) => d.credits)], [H - 20, 6]).nice();
+  const svg = d3.create("svg").attr("width", W).attr("height", H);
+  svg.selectAll("rect").data(r.byDay).join("rect").attr("x", (d) => x(d.day)).attr("y", (d) => y(d.credits)).attr("width", x.bandwidth()).attr("height", (d) => H - 20 - y(d.credits)).attr("fill", "#ff7700").attr("rx", 2)
+    .on("mousemove", (e, d) => showTip(e, `${d.day}: ${d.credits.toFixed(2)} credits`)).on("mouseleave", hideTip);
+  svg.append("g").attr("transform", "translate(30,0)").call(d3.axisLeft(y).ticks(3).tickSize(0)).attr("font-size", 10).attr("color", "#71717a").call((g) => g.select(".domain").remove());
+  el.append(svg.node());
+}
+
+// ---------- TODAY (outbound list) ----------
+const OPEN = ["draft", "approved"];
+async function pageToday() {
+  $("#page").style.display = "";
+  const r = await api(`/api/w/${S.ws.slug}/today`);
+  S.today = r;
+  const st = r.stats, s = st.settings;
+  const running = S.state.jobs.some((j) => j.kind === "today" && ["queued", "running"].includes(j.status));
+  actions(`<button class="btn btn-outline" onclick="rulesModal()">Rules</button><a class="btn btn-outline" href="/api/w/${S.ws.slug}/today.csv?status=approved">${ic("dl")} Approved CSV</a>
+    <button class="btn btn-primary" ${running || !st.left ? "disabled" : ""} onclick="buildToday()">${running ? "Building…" : "Build today's list"}</button>`);
+  const kpi = (k, v, sub) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
+  $("#page").innerHTML = `<div class="pad" style="max-width:1180px">
+    <div class="kpis">${kpi("Ready today", fmtN(st.ready), "tier " + s.tiers.join("+") + " with a why-now signal or warm path")}${kpi("Open drafts", fmtN(st.open), "waiting for a person")}
+      ${kpi("Left this month", fmtN(st.left), `cap ${fmtN(st.cap)} = ${s.monthlyCapPct}% of ${fmtN(st.market)}`)}${kpi("Touched, 30 days", fmtN(st.touched30), "accounts sent to")}
+      ${kpi("Cooling down", fmtN(st.cooling), `no touch for ${s.cooldownDays} days`)}${kpi("Warm paths", fmtN(st.warmAccounts), `${fmtN(st.connections)} connections`)}</div>
+    <div class="desc" style="margin:-4px 0 14px">Nothing sends from here. Read each draft, edit it, then send it yourself or load the approved CSV into your sender. Ranked by why-now signals, then tier.${st.market < 10000 ? " Your market is under 10,000 accounts: work it account by account." : ""}</div>
+    <div class="dlist">${r.drafts.map(draftCard).join("") || `<div class="empty"><b>No drafts yet</b>${st.ready ? `${fmtN(st.ready)} accounts are ready. Build today's list (about 0.5 credits per account).` : "No account has a why-now signal or a warm path. Check signals on the Accounts page, or import connections on Warm intros."}</div>`}</div></div>`;
+  $("#page").querySelectorAll("[data-f]").forEach((el) => el.onchange = (e) => saveDraft(Number(e.target.closest(".dcard").dataset.id), { [e.target.dataset.f]: e.target.value }));
+}
+function draftCard(d) {
+  const open = OPEN.includes(d.status);
+  const src = (d.sources || []).map((x) => `<div><span style="color:${SIG_C[x.type] || "#999"}">●</span> ${esc(x.point)} <span>${ago(x.at)}</span>${x.url ? ` <a href="${esc(x.url)}" target="_blank" rel="noopener">source ↗</a>` : ""}</div>`).join("");
+  const warm = (d.warm || []).map((w) => `<b>${esc(w.owner)}</b> knows ${w.linkedin ? `<a href="${esc(w.linkedin)}" target="_blank" rel="noopener">${esc(w.name)}</a>` : esc(w.name)}${w.title ? `, ${esc(w.title)}` : ""}`).join("<br>");
+  const btn = (label, fn, cls = "btn-outline") => `<button class="btn ${cls} btn-xs" onclick="${fn}">${label}</button>`;
+  return `<div class="dcard ${open ? d.status : "done"}" data-id="${d.id}">
+    <div class="dtop"><span class="pos">#${d.pos}</span>${d.logo ? `<img class="lg" src="${esc(d.logo)}" onerror="this.style.visibility='hidden'">` : ""}<span class="nm" onclick="openAccount(${d.account_id})">${esc(d.name)}</span><span class="muted" style="font-size:12px">${esc(d.domain)}</span>
+      ${tierB(d.tier)} ${heatB(d.heat_label, d.heat)} <span class="pill" style="${d.motion === "Ask for intro" ? "background:#ffe4e6;color:#9f1239" : d.motion === "Person" ? "background:#e0f2fe;color:#075985" : ""}">${esc(d.motion)}</span>
+      ${d.offer_name ? `<span class="pill">offer: ${esc(d.offer_name)}</span>` : ""}<span class="grow"></span><span class="st ${esc(d.status)}">${esc(d.status)}</span>${d.day !== S.today.stats.day ? `<span class="muted" style="font-size:12px">${esc(String(d.day).slice(0, 10))}</span>` : ""}</div>
+    <div class="why">${esc(d.why)}</div><div class="sum">${esc(d.summary)}</div>${src ? `<div class="srcs">${src}</div>` : ""}
+    <div class="dgrid"><div>
+        <div class="kv"><div class="k">To</div><div>${d.contact_name ? `<b>${esc(d.contact_name)}</b>${d.contact_title ? `<div class="muted" style="font-size:12px">${esc(d.contact_title)}</div>` : ""}` : `<span class="muted">No contact found</span>`}</div>
+          <div class="k">Email</div><div>${d.contact_email ? `<code>${esc(d.contact_email)}</code> <span class="pill" style="${d.email_status === "ok" ? "background:#dcfce7;color:#166534" : ""}">${esc(d.email_status || "unverified")}</span>` : `<span class="muted">none</span>`}${d.contact_linkedin ? ` <a href="${esc(d.contact_linkedin)}" target="_blank" rel="noopener">in</a>` : ""}</div></div>
+        ${warm ? `<div class="warmbox">${warm}${d.intro ? `<div style="margin-top:6px"><textarea data-f="intro" style="min-height:70px;font:12.5px/1.45 var(--font)">${esc(d.intro)}</textarea><button class="btn btn-ghost btn-xs" onclick="copyText(this.previousElementSibling.value)">Copy intro ask</button></div>` : ""}</div>` : ""}
+      </div><div>
+        <input data-f="subject" value="${esc(d.subject)}" placeholder="subject" ${open ? "" : "disabled"}>
+        <textarea data-f="body" style="margin-top:6px" ${open ? "" : "disabled"}>${esc(d.body)}</textarea>
+      </div></div>
+    <div class="dbtns">${btn("Copy email", `copyDraft(${d.id})`)}
+      ${open ? `${d.status === "draft" ? btn("Approve", `saveDraft(${d.id},{status:'approved'},true)`) : btn("Unapprove", `saveDraft(${d.id},{status:'draft'},true)`)}${btn("Mark sent", `touchDraft(${d.id},'sent')`, "btn-primary")}${btn("Skip", `saveDraft(${d.id},{status:'skipped'},true)`, "btn-ghost")}`
+        : d.status === "sent" ? `<span class="muted" style="font-size:12px">Log the reply:</span>${btn("Interested", `touchDraft(${d.id},'positive')`)}${btn("Meeting", `touchDraft(${d.id},'meeting')`)}${btn("Not interested", `touchDraft(${d.id},'negative')`)}` : ""}</div></div>`;
+}
+const copyText = (t) => navigator.clipboard.writeText(t).then(() => toast("Copied"));
+function copyDraft(id) { const el = $(`.dcard[data-id="${id}"]`); copyText(`Subject: ${$("[data-f=subject]", el).value}\n\n${$("[data-f=body]", el).value}`); }
+async function saveDraft(id, patch, reload) { await api(`/api/drafts/${id}`, { method: "PUT", body: patch }); if (reload) pageToday(); else toast("Saved"); }
+async function touchDraft(id, outcome) {
+  const el = $(`.dcard[data-id="${id}"]`);
+  if (outcome === "sent" && el) await api(`/api/drafts/${id}`, { method: "PUT", body: { subject: $("[data-f=subject]", el).value, body: $("[data-f=body]", el).value } });
+  await api(`/api/drafts/${id}/touch`, { method: "POST", body: { outcome } });
+  toast(outcome === "sent" ? "Logged as sent. The account cools down now." : `Logged: ${outcome}`); pageToday();
+}
+async function buildToday() { await api(`/api/w/${S.ws.slug}/today`, { method: "POST", body: {} }); toast("Building today's list…"); await loadState(); pageToday(); }
+function rulesModal() {
+  const s = S.today.stats.settings, tiers = ["A", "B", "C", "D"];
+  const ck = (name, list) => tiers.map((t) => `<label style="margin-right:10px"><input type="checkbox" data-${name}="${t}" ${list.includes(t) ? "checked" : ""}> ${t}</label>`).join("");
+  const m = modal(`<h3>List rules</h3><div class="desc">From Ramp's playbook: touch each account every 30-60 days at most, and cap how much of the market you touch each month.</div>
+    <div class="three"><div><label class="l">Cool-down (days)</label><input id="rCool" type="number" value="${s.cooldownDays}"></div><div><label class="l">Monthly cap (% of market)</label><input id="rCap" type="number" value="${s.monthlyCapPct}"></div><div><label class="l">Accounts per list</label><input id="rSize" type="number" value="${s.todaySize}"></div></div>
+    <label class="l">Tiers on the list</label><div>${ck("t", s.tiers)}</div>
+    <label class="l">Tiers a person works (the rest are "Automated OK")</label><div>${ck("p", s.personTiers)}</div>
+    <label class="l">Last line of every email (used with an offer line)</label><input id="rCta" value="${esc(s.cta)}">
+    <label class="l"><input type="checkbox" id="rAuto" ${s.auto ? "checked" : ""}> Build the list every morning at ${esc(S.meta.daily)} (needs the daily refresh on; inside the daily budget)</label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn btn-outline" id="rX">Cancel</button><button class="btn btn-primary" id="rGo">Save</button></div>`);
+  $("#rX", m).onclick = () => m.remove();
+  $("#rGo", m).onclick = async () => {
+    const got = (k) => [...m.querySelectorAll(`[data-${k}]`)].filter((x) => x.checked).map((x) => x.dataset[k]);
+    await api(`/api/w/${S.ws.slug}/outbound`, { method: "PUT", body: { cooldownDays: $("#rCool", m).value, monthlyCapPct: $("#rCap", m).value, todaySize: $("#rSize", m).value, tiers: got("t"), personTiers: got("p"), cta: $("#rCta", m).value, auto: $("#rAuto", m).checked } });
+    m.remove(); await loadState(); pageToday(); toast("Rules saved");
+  };
+}
+
+// ---------- OFFER TESTS ----------
+async function pageOffers() {
+  $("#page").style.display = "";
+  const rows = await api(`/api/w/${S.ws.slug}/offers`);
+  const hook = `${location.origin}${S.state.workspace.inbound_path}`;
+  $("#page").innerHTML = `<div class="pad form" style="max-width:1100px">
+    <div class="box"><h3>Add an offer</h3><div class="desc">One sentence. It goes into every draft word for word, between the opener and the last line, so the offer is the only thing that changes between versions. Offers rotate across drafts.</div>
+      <div class="two"><div><label class="l">Name</label><input id="oName" placeholder="5-day agents"></div><div><label class="l">Offer line</label><input id="oLine" placeholder="We get your first marketing agent live in 5 business days."></div></div>
+      <div style="margin-top:10px"><button class="btn btn-primary" onclick="addOffer()">${ic("plus")} Add offer</button></div></div>
+    <div class="card"><table class="t"><tr><th>Offer</th><th>Status</th><th style="text-align:right">Sends</th><th style="text-align:right">Interested</th><th style="text-align:right">Meetings</th><th style="text-align:right">Contacts per lead</th><th>Verdict</th><th></th></tr>
+      ${rows.map((o) => `<tr><td><b>${esc(o.name)}</b><div class="muted" style="font-size:12px">${esc(o.line)}</div>${o.open ? `<div class="desc">${o.open} open drafts</div>` : ""}</td><td><span class="st ${o.status === "winner" ? "approved" : o.status === "killed" ? "negative" : ""}">${esc(o.status)}</span></td>
+        <td style="text-align:right">${fmtN(o.sends)}</td><td style="text-align:right">${fmtN(o.leads)}</td><td style="text-align:right">${fmtN(o.meetings)}</td><td style="text-align:right;font-weight:600">${o.cpl == null ? "–" : fmtN(o.cpl)}</td>
+        <td>${esc(o.verdict)}${o.kill ? ` <span class="st negative">kill</span>` : ""}</td>
+        <td style="white-space:nowrap">${o.status !== "winner" ? `<button class="btn btn-ghost btn-xs" onclick="setOffer(${o.id},'winner')">Winner</button>` : ""}${o.status !== "killed" ? `<button class="btn btn-ghost btn-xs btn-danger" onclick="setOffer(${o.id},'killed')">Kill</button>` : `<button class="btn btn-ghost btn-xs" onclick="setOffer(${o.id},'testing')">Reopen</button>`}</td></tr>`).join("") || `<tr><td colspan="8" class="muted">No offers yet. Without one, each draft writes its own offer sentence.</td></tr>`}</table></div>
+    <div class="box" style="margin-top:14px"><h3>How to read it</h3><div class="desc" style="font-size:13px;line-height:1.6">
+      Contacts per lead = people contacted ÷ interested replies (an interested reply or a meeting, one per person). Reply rate is not the metric.<br>
+      Give each offer 1,000 sends before you judge it. Under 500 is good. At 2,000 or more the offer is the problem, and copy changes will not fix it.<br>
+      After two weeks, the bottom 60% of the offers with 1,000+ sends get a <b>kill</b> flag.</div>
+      <label class="l">Count sends and replies from your sender (Instantly, Smartlead, Zapier)</label>
+      <div class="keybox">POST ${esc(hook)}<br>{"type":"email_sent","email":"jo@acme.com","offer":"5-day agents","id":"&lt;unique send id&gt;"}<br>{"type":"email_reply","email":"jo@acme.com","outcome":"positive"} &nbsp;· outcome: positive | meeting | negative | reply | bounced</div>
+      <div class="desc">A reply finds its offer from the last send to the same person or account. "Mark sent" and the reply buttons on Today write the same log.</div></div></div>`;
+}
+async function addOffer() { try { await api(`/api/w/${S.ws.slug}/offers`, { method: "POST", body: { name: $("#oName").value, line: $("#oLine").value } }); pageOffers(); } catch (e) { toast(e.message); } }
+async function setOffer(id, status) { await api(`/api/offers/${id}`, { method: "PUT", body: { status } }); pageOffers(); }
+
+// ---------- WARM INTROS ----------
+async function pageWarm() {
+  $("#page").style.display = "";
+  const r = await api(`/api/w/${S.ws.slug}/connections?limit=2000`);
+  $("#page").innerHTML = `<div class="pad form" style="max-width:1100px">
+    <div class="box"><h3>Import LinkedIn connections</h3><div class="desc">Warm intros skip the trust problem. Import the connections of each person on the team (and of investors who will make intros). Each one is matched to your accounts by work email domain or company name. A match is a "warm path" signal, and Today writes a 2-line intro ask they can forward as is.<br>
+      Get the file on LinkedIn: Settings → Data privacy → Get a copy of your data → Connections. It arrives as <code>Connections.csv</code>. Other CSVs with name + company columns work too.</div>
+      <div class="two"><div><label class="l">Whose connections</label><input id="wOwner" placeholder="Cody"></div><div><label class="l">CSV file</label><input id="wFile" type="file" accept=".csv,text/csv" style="padding-top:6px"></div></div>
+      <div style="margin-top:10px"><button class="btn btn-primary" id="wGo">Import</button> <span class="muted" id="wMsg" style="font-size:12px"></span></div></div>
+    ${r.owners.length ? `<div class="card" style="margin-bottom:14px"><table class="t"><tr><th>Owner</th><th style="text-align:right">Connections</th><th style="text-align:right">At your accounts</th><th></th></tr>${r.owners.map((o) => `<tr><td><b>${esc(o.owner)}</b></td><td style="text-align:right">${fmtN(o.n)}</td><td style="text-align:right">${fmtN(o.matched)}</td><td style="text-align:right"><button class="btn btn-ghost btn-xs btn-danger" onclick="delOwner('${esc(o.owner)}')">Remove</button></td></tr>`).join("")}</table></div>` : ""}
+    <div class="card"><h3>Warm paths (${fmtN(r.rows.length)})</h3><div class="sub">Best accounts first. Click a row to open the account.</div>
+      <table class="t"><tr><th>Account</th><th>Tier</th><th>Heat</th><th>Person</th><th>Owner</th></tr>${r.rows.map((x) => `<tr style="cursor:pointer" onclick="openAccount(${x.account_id})"><td><b>${esc(x.account)}</b><div class="muted" style="font-size:12px">${esc(x.domain)} · #${x.rank ?? "–"} · ${esc(x.status)}</div></td><td>${tierB(x.tier)}</td><td>${heatB(x.heat_label, x.heat)}</td><td>${esc(x.name)}<div class="muted" style="font-size:12px">${esc(x.title || "")}</div></td><td>${esc(x.owner)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">No matches yet.</td></tr>`}</table></div></div>`;
+  $("#wGo").onclick = async () => {
+    const f = $("#wFile").files[0], owner = $("#wOwner").value.trim();
+    if (!f || !owner) return toast("Give the owner and a CSV file.");
+    $("#wMsg").textContent = "Importing…";
+    try { const res = await api(`/api/w/${S.ws.slug}/connections`, { method: "POST", body: { owner, csv: await f.text() } }); toast(`${fmtN(res.imported)} connections · ${fmtN(res.accounts)} accounts with a warm path`); pageWarm(); }
+    catch (e) { $("#wMsg").textContent = e.message; }
+  };
+}
+async function delOwner(owner) { if (!confirm(`Remove ${owner}'s connections and their warm-path signals?`)) return; await api(`/api/w/${S.ws.slug}/connections?owner=${encodeURIComponent(owner)}`, { method: "DELETE" }); pageWarm(); }
+
+route().catch((e) => { $("#page").innerHTML = `<div class="pad">${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>

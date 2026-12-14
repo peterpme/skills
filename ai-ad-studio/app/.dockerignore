@@ -1,0 +1,12 @@
+**/node_modules
+.git
+.data
+.env*
+.graphed
+.graphed.json
+debug
+*.log
+test.mjs
+test-env.mjs
+registry
+README.md

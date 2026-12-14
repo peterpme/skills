@@ -1,0 +1,7 @@
+node_modules/
+.data/
+.env
+.env.local
+.graphed.json
+debug/
+*.log

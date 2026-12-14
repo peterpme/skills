@@ -1,0 +1,18 @@
+# Vendored Graphed marketing skills carry fixture strings that match secret rules.
+# The cursors are DataForSEO pagination tokens in API fixtures (base64 of {"Current).
+# The Slack values are fake tokens in ai-marketing-agent/app/test.mjs
+# (xoxb-111-222-…, xapp-1-AFAKEAPP…, xapp-1-AOTHERAPP…).
+# A real GitHub token still fails the scan. See marketing/README.md.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fixture strings in the vendored Graphed marketing skills"
+regexTarget = "secret"
+regexes = [
+  '''xoxb-111-222-''',
+  '''xapp-1-AFAKEAPP''',
+  '''xapp-1-AOTHERAPP''',
+  '''test-key-0123456789abcdef0123456789abcdef''',
+  '''eyJDdXJyZW50''',
+]
