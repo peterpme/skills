@@ -1,0 +1,15 @@
+{
+  "name": "ai-crm",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node server.mjs", "test": "node test.mjs", "demo": "node demo.mjs" },
+  "dependencies": {
+    "@graphed-inc/sdk": "^0.0.5",
+    "openai": "^4.77.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.15"
+  }
+}
