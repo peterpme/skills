@@ -1,0 +1,55 @@
+slug: ai-crm
+name: AI CRM
+
+# AI CRM: a CRM that works like an employee in the background. It reads mail, calendar and meeting notes
+# through Graphed connections, keeps companies, people and deals true (every value with its proof), spends a
+# monthly budget on the work with the most value, and writes a morning brief. Drafts only: it never sends.
+# Graphed connections + Graphed Tools + the Graphed LLM proxy, billed to Graphed credits.
+# The gateway needs each regex to match the whole path.
+
+services:
+  web:
+    command: node server.mjs
+    port: 3000
+    healthcheck: /health
+    # The UI and /api sit behind the Graphed login. These paths are public and bring their own auth:
+    # /mcp (MCP server, crm_ bearer token), /v1 and /v1/* (REST, same tokens), /in/<token> (lead webhook).
+    public:
+      paths:
+        - ^/mcp$
+        - ^/v1$
+        - ^/v1/.*$
+        - ^/in/.*$
+
+databases:
+  primary:
+    env: DATABASE_URL
+
+# The jobs only queue work, and only when Settings → "Run by itself" is on (off for a new install). The web
+# service's worker runs it. The timezone here is the app's timezone too (lib/tz.mjs); deploy.sh --timezone
+# changes all three.
+jobs:
+  # Every hour: read new mail, meetings and notes from every connection, then organize the records.
+  hourly:
+    command: node cron.mjs hourly
+    schedule:
+      cron: "5 * * * *"
+      timezone: America/New_York
+    timeout_seconds: 120
+    retries: 1
+  # 6am: rank the possible work, do it from the top inside the day's share of the budget, write the brief.
+  daily:
+    command: node cron.mjs daily
+    schedule:
+      cron: "0 6 * * *"
+      timezone: America/New_York
+    timeout_seconds: 120
+    retries: 1
+  # Monday 5am: learn from won and lost deals, update the job scorecards.
+  weekly:
+    command: node cron.mjs weekly
+    schedule:
+      cron: "0 5 * * 1"
+      timezone: America/New_York
+    timeout_seconds: 120
+    retries: 1

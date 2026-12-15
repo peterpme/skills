@@ -1,0 +1,136 @@
+{
+ "title": "The loudest noise in this Rolls-Royce is the clock",
+ "text": "At sixty miles an hour, the loudest noise in this new Rolls-Royce comes from the electric clock. That's the headline. It's the late nineteen-fifties, and David Ogilvy has to sell one of the most expensive cars in the world. He doesn't write about luxury. He spends three weeks reading everything about the car. Buried in the reading, he finds one line about the clock. He makes it the headline, and fills the ad with facts. Long copy. Real numbers. No fluff. It becomes one of the most famous car ads ever written. But back in England, the chief engineer at the factory reads it, and shakes his head. It's time we did something about that damned clock.",
+ "voice": "Deep_Voice_Man",
+ "voice_speed": 1.12,
+ "music": "Elegant and witty 1950s instrumental: light orchestral strings, harpsichord, a ticking woodblock clock rhythm, gentle comedy, no vocals, a bed under narration",
+ "characters": {
+  "ogilvy": "David Ogilvy at about forty, a 1950s New York ad man: very tall and lanky, long narrow face with a strong chin, wavy red-brown hair swept back with a little grey at the temples, sharp amused eyes, a curved briar pipe, navy pinstripe suit, red braces, white shirt, red bow tie, long fingers"
+ },
+ "sfx": [
+  [
+   "finds one line",
+   "sting",
+   0.25
+  ]
+ ],
+ "shots": [
+  {
+   "at": "at",
+   "ch": [],
+   "st": "ext",
+   "img": "Inside a luxurious late-1950s Rolls-Royce gliding along an English country road: cream leather seats, a polished walnut dashboard with a round analogue clock, a gloved driver's hands on the wheel, green fields outside.",
+   "mov": "The car glides silently, the fields stream past the window, the clock's second hand ticks."
+  },
+  {
+   "at": "the loudest",
+   "ch": [],
+   "st": "int",
+   "img": "Extreme close-up of the round analogue clock in a walnut dashboard, the second hand mid-tick.",
+   "mov": "The second hand ticks forward, the camera pushes in slowly."
+  },
+  {
+   "at": "that's the headline",
+   "ch": [
+    "ogilvy"
+   ],
+   "st": "int",
+   "img": "DAVID OGILVY holds up a sheet of paper proudly in his office, pipe in his teeth; the writing on the paper is illegible.",
+   "mov": "He holds the page up high and grins around his pipe."
+  },
+  {
+   "at": "it's the late",
+   "ch": [],
+   "st": "ext",
+   "img": "A gleaming black late-1950s Rolls-Royce parked on Fifth Avenue in New York, passers-by in hats stopping to stare.",
+   "mov": "Passers-by slow down and stare, one man whistles, the chrome gleams."
+  },
+  {
+   "at": "and david ogilvy",
+   "ch": [
+    "ogilvy"
+   ],
+   "st": "ext",
+   "img": "DAVID OGILVY walks slowly around the gleaming Rolls-Royce, inspecting it with a hand on his chin.",
+   "mov": "He circles the car, bends to look at the grille, rubs his chin."
+  },
+  {
+   "at": "he doesn't write",
+   "ch": [
+    "ogilvy"
+   ],
+   "st": "int",
+   "img": "DAVID OGILVY crumples a page covered in flowery doodles of crowns, swans and diamonds and tosses it at a waste-paper basket.",
+   "mov": "He crumples the page and tosses it; it bounces off the rim into the basket."
+  },
+  {
+   "at": "he spends",
+   "ch": [
+    "ogilvy"
+   ],
+   "st": "night",
+   "img": "An office buried in piles of technical manuals and engine diagrams: DAVID OGILVY reads under a desk lamp, the window behind him dark.",
+   "mov": "He turns page after page, the stacks grow, the window flickers from night to day and back."
+  },
+  {
+   "at": "buried",
+   "ch": [],
+   "st": "int",
+   "img": "Insert: a finger running down a dense page of tiny illegible technical text, a magnifying glass hovering over one line.",
+   "mov": "The finger runs down the page and stops on one line; the magnifying glass zooms in."
+  },
+  {
+   "at": "he finds",
+   "ch": [
+    "ogilvy"
+   ],
+   "st": "int",
+   "img": "Close-up of DAVID OGILVY with wide eyes, his pipe falling out of his open mouth.",
+   "mov": "His eyes go wide, his jaw drops and the pipe tumbles out."
+  },
+  {
+   "at": "he makes it",
+   "ch": [
+    "ogilvy"
+   ],
+   "st": "int",
+   "img": "DAVID OGILVY at a drawing board laying out a magazine ad: a big photo of the Rolls-Royce with a headline area of illegible text.",
+   "mov": "He pastes the car photo down and smooths it with his palm, satisfied."
+  },
+  {
+   "at": "long copy",
+   "ch": [],
+   "st": "int",
+   "img": "Insert: a 1950s magazine ad layout, a large photo of the Rolls-Royce over many neat columns of tiny illegible text.",
+   "mov": "The camera tilts down the long columns of text."
+  },
+  {
+   "at": "it becomes",
+   "ch": [],
+   "st": "int",
+   "img": "A 1950s gentlemen's club: men in armchairs reading the Rolls-Royce ad in their magazines, nodding, impressed.",
+   "mov": "They nod slowly, one points at the page and taps it."
+  },
+  {
+   "at": "but back",
+   "ch": [],
+   "st": "ext",
+   "img": "A grey English car factory under a cloudy sky, smoke from chimneys, a few small thin workers in grey overalls in the distance.",
+   "mov": "Smoke drifts from the chimneys, a worker wheels a trolley past."
+  },
+  {
+   "at": "the chief engineer",
+   "ch": [],
+   "st": "int",
+   "img": "A thin, elderly British engineer with white hair, round spectacles and a white work coat reads the Rolls-Royce ad in a magazine in a workshop, frowning.",
+   "mov": "He reads, frowns and shakes his head slowly."
+  },
+  {
+   "at": "it's time",
+   "ch": [],
+   "st": "int",
+   "img": "The thin, white-haired British engineer in round spectacles and a white work coat glares at a round car clock on his workbench, a screwdriver in his hand.",
+   "mov": "He taps the clock with the screwdriver, it ticks louder; he glares at it."
+  }
+ ]
+}

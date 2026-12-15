@@ -1,0 +1,36 @@
+slug: tam-map
+name: TAM Map
+
+# TAM Map: build the total addressable market from Apollo + Exa searches, enrich it, overlay buying signals
+# (funding, hiring, news, tech, headcount, M&A, custom yes/no, inbound), score fit + heat, rank, and write a
+# daily outbound list (drafts only). Graphed Tools + the Graphed LLM proxy, billed to Graphed credits.
+# The gateway needs each regex to match the whole path.
+
+services:
+  web:
+    command: node server.mjs
+    port: 3000
+    healthcheck: /health
+    # The UI and /api sit behind the Graphed login. Two paths are public and bring their own auth:
+    # /v1/* (read-only team API, Bearer tam_… key) and /api/inbound/<token> (inbound signal webhook).
+    public:
+      paths:
+        - ^/v1(/.*)?$
+        - ^/api/inbound/.*$
+
+databases:
+  primary:
+    env: DATABASE_URL
+
+jobs:
+  # Every morning: funding + M&A feeds, enrich new A/B accounts, refresh stale A/B signals, rescore.
+  # Runs only for workspaces with the daily refresh on (off for a new workspace). The job only queues work;
+  # the web service's worker runs it inside each workspace's daily budget. The timezone here is the app's
+  # timezone too (lib/tz.mjs); deploy.sh --timezone changes it.
+  daily:
+    command: node cron.mjs daily
+    schedule:
+      cron: "0 7 * * *"
+      timezone: America/New_York
+    timeout_seconds: 300
+    retries: 1

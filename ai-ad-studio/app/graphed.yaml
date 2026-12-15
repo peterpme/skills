@@ -1,0 +1,16 @@
+slug: ai-ad-studio
+name: AI Ad Studio
+
+# Layered static ad generator + editor. Brief + product images → Sonnet plans copy and layout → Nano Banana
+# makes a text-free scene → Nano Banana removes the product (clean background) + BiRefNet cutout → the editor
+# gets background, product and every text block as separate layers. Also splits an uploaded flat ad into layers.
+# Every vendor call is a Graphed Tool or the Graphed LLM proxy. No public paths: whole app behind the Graphed login.
+services:
+  web:
+    command: node server.mjs
+    port: 3000
+    healthcheck: /health
+
+databases:
+  primary:
+    env: DATABASE_URL

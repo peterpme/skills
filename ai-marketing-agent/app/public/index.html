@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slack Agent</title>
+<link rel="icon" href="assets/graphed-mark.svg">
+<style>
+  :root { color-scheme: light; --line:#e6e6e3; --mute:#6b6b66; --ink:#151513; --bg:#fafaf8; --ok:#1f7a3f; --bad:#b42318; --run:#1d4ed8; --warn:#9a6700;
+    /* Graphed orange, the same skin as UGC Studio */
+    --primary:#ff7700; --primary-hover:#ff9933; --primary-fg:#131316; --primary-soft:#fff4ea; --primary-ring:rgba(255,119,0,.35); }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; gap:12px; padding:14px 24px; border-bottom:1px solid var(--line); background:#fff; }
+  header img { width:26px; height:26px; }
+  header h1 { font-size:16px; margin:0 8px 0 0; }
+  header .cfg { color:var(--mute); font-size:12px; display:flex; gap:14px; flex-wrap:wrap; }
+  .wrap { padding:20px 24px; display:flex; flex-direction:column; gap:20px; }
+  main { display:grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap:20px; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  section { background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  section h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:0; padding:10px 14px; border-bottom:1px solid var(--line); }
+  table { width:100%; border-collapse:collapse; }
+  td, th { text-align:left; padding:7px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-weight:500; color:var(--mute); font-size:12px; }
+  td.n, th.n { text-align:right; font-variant-numeric: tabular-nums; }
+  tr.r { cursor:pointer; } tr.r:hover { background:#f4f4f1; } tr.sel { background:#eef2ff; }
+  .p { max-width:340px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .st { font-size:12px; font-weight:600; }
+  .done { color:var(--ok); } .failed { color:var(--bad); } .running, .starting, .finishing { color:var(--run); } .queued, .cancelled { color:var(--mute); }
+  .ask { display:flex; gap:8px; padding:12px 14px; border-bottom:1px solid var(--line); }
+  .ask textarea { flex:1; resize:vertical; min-height:38px; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
+  button { font:inherit; font-weight:600; padding:7px 14px; border-radius:8px; border:1px solid var(--primary); background:var(--primary); color:var(--primary-fg); cursor:pointer; }
+  button:hover, a.btn:hover { background:var(--primary-hover); border-color:var(--primary-hover); }
+  button:focus-visible, a.btn:focus-visible { outline:none; box-shadow:0 0 0 3px var(--primary-ring); }
+  button.ghost, button.ghost:hover { background:#fff; color:var(--ink); border-color:var(--line); }
+  .detail { padding:12px 14px; }
+  .detail pre { white-space:pre-wrap; word-break:break-word; background:#f6f6f3; border-radius:8px; padding:10px; margin:8px 0; font:12px/1.45 ui-monospace, Menlo, monospace; max-height:420px; overflow:auto; }
+  .steps div { font-size:13px; padding:2px 0; color:#333; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mute { color:var(--mute); font-size:12px; }
+  .side { display:flex; flex-direction:column; gap:20px; }
+  .setup { border-color:#e8d9a8; }
+  .setup h2 { background:#fff8e1; color:var(--warn); display:flex; justify-content:space-between; }
+  .setup h2 a { color:var(--mute); text-transform:none; letter-spacing:0; cursor:pointer; }
+  .steps-guide { list-style:none; margin:0; padding:0; }
+  .steps-guide > li { padding:14px 16px; border-bottom:1px solid var(--line); display:grid; grid-template-columns:32px 1fr; gap:12px; }
+  .steps-guide > li.done { background:#fbfbf9; }
+  .steps-guide .num { width:26px; height:26px; border-radius:50%; border:1.5px solid var(--ink); display:grid; place-items:center; font-weight:600; font-size:13px; }
+  .steps-guide li.done .num { background:var(--ok); border-color:var(--ok); color:#fff; }
+  .steps-guide h3 { margin:2px 0 6px; font-size:14px; }
+  .steps-guide p { margin:4px 0; color:#333; }
+  .steps-guide ol { margin:6px 0; padding-left:20px; color:#333; }
+  .steps-guide code { background:#f1f0ec; padding:1px 5px; border-radius:4px; font-size:12.5px; }
+  .steps-guide .row input[type=password], .steps-guide .row input[type=text] { font:inherit; padding:7px 10px; border:2px solid var(--primary); border-radius:8px; min-width:280px; background:var(--primary-soft); }
+  a.btn { display:inline-block; text-decoration:none; font-weight:600; padding:7px 14px; border-radius:8px; border:1px solid var(--primary); background:var(--primary); color:var(--primary-fg); }
+  a.btn.ghost, a.btn.ghost:hover { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .okmsg { color:var(--ok); font-size:13px; } .warnmsg { color:var(--warn); font-size:13px; }
+  /* the setup guide reads like a docs page: one centered column; in each sub-step the instruction, then
+     Slack's screen, then the paste box right under the screen it belongs to */
+  #setup { max-width:760px; margin-left:auto; margin-right:auto; }
+  .sub { display:grid; grid-template-columns:24px minmax(0, 1fr); gap:8px 12px; margin:10px 0; padding:14px 0; border-top:1px dashed var(--line); align-items:start; }
+  .sub:first-of-type { border-top:0; }
+  .sub .side-shot, .sub .after { grid-column:2; }
+  .sub .side-shot { margin-top:4px; }
+  .sub .letter.blank { visibility:hidden; }
+  .sub .letter { width:20px; height:20px; border-radius:50%; background:#f1f0ec; display:grid; place-items:center; font-size:12px; font-weight:600; margin-top:2px; }
+  .paste { display:flex; gap:8px; align-items:center; margin:10px 0 4px; flex-wrap:wrap; }
+  .paste input { font:inherit; padding:9px 11px; border:2px solid var(--primary); border-radius:8px; flex:1; min-width:0; background:var(--primary-soft); }
+  .paste button { padding:9px 16px; }
+  input:focus, textarea:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-ring); background:#fff; }
+  .shot { display:block; width:100%; max-width:640px; margin:0; border:1px solid var(--line); border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  li.done .shot { display:none; }
+  .prior { padding:10px 16px; border-bottom:1px solid var(--line); color:var(--mute); font-size:12.5px; display:flex; gap:16px; flex-wrap:wrap; }
+  .prior .yes { color:var(--ok); } .prior .no { color:var(--bad); }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .err { color:var(--bad); font-size:12px; }
+</style>
+</head>
+<body>
+<header><img src="assets/graphed-mark.svg" alt=""><h1 id="name">Slack Agent</h1><div class="cfg" id="cfg"></div><a id="showguide" style="margin-left:auto;cursor:pointer;color:var(--mute);font-size:12px">Setup guide</a></header>
+<div class="wrap">
+  <section class="setup" id="setup" hidden><h2><span>Set up your Slack agent</span><a id="hideguide">hide</a></h2><div id="prior" class="prior"></div><ol class="steps-guide" id="guide"></ol></section>
+  <main>
+    <section>
+      <h2>Runs</h2>
+      <div class="ask"><textarea id="q" placeholder="Ask the agent without Slack (the answer shows on the right)…"></textarea><label class="mute" style="align-self:center"><input type="checkbox" id="cont"> continue picked run</label><button id="go">Run</button></div>
+      <div class="err" id="askerr" style="padding:0 14px"></div>
+      <table><thead><tr><th>Status</th><th>From</th><th>Request</th><th class="n">Steps</th><th class="n">Credits</th><th class="n">Time</th></tr></thead><tbody id="runs"></tbody></table>
+    </section>
+    <div class="side">
+      <section><h2>Run</h2><div class="detail" id="detail"><span class="mute">Pick a run.</span></div></section>
+      <section><h2>Spend (Graphed credits)</h2><div class="detail" id="spend"><span class="mute">Loading…</span></div></section>
+      <section><h2>Memory (object storage: brain/brain.tgz)</h2><div class="detail" id="brain"><span class="mute">Loading…</span></div></section>
+      <section><h2>Modal sandboxes</h2><div class="detail" id="sbx"></div></section>
+    </div>
+  </main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const dur = (a, b) => { if (!a) return ""; const s = Math.round(((b ? new Date(b) : new Date()) - new Date(a)) / 1000); return s < 60 ? s + "s" : Math.floor(s / 60) + "m " + (s % 60) + "s"; };
+const credits = (r) => { const c = r.credits != null ? Number(r.credits) : Number(r.llm?.cost || 0) * 100; return c > 0 ? (c < 10 ? c.toFixed(1) : Math.round(c)) : ""; };
+const post = (url, body = {}) => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+let sel = null, guideShown = null, typing = false, guideKey = "";
+async function state() {
+  const s = await fetch("api/state").then((r) => r.json());
+  const c = s.config;
+  $("name").textContent = c.name;
+  document.title = c.name + " · Slack Agent";
+  $("cfg").innerHTML = [`Slack: ${c.slack || "not connected"}`, `model: ${c.model}`, `runner: ${c.runner}`, `max parallel: ${c.maxRuns}`, c.allowed ? `allow list: ${c.allowed} people` : `open to: workspace members${c.guests ? " and guests" : ""}`].map(esc).join(" · ");
+  guide(s);
+  $("runs").innerHTML = s.runs.map((r) => `<tr class="r ${r.id === sel ? "sel" : ""}" data-id="${esc(r.id)}"><td class="st ${esc(r.status)}">${esc(r.status)}</td><td>${esc(r.user_name)}</td><td class="p" title="${esc(r.prompt)}">${esc(r.prompt)}</td><td class="n">${Number(r.step_count) || 0}</td><td class="n">${credits(r)}</td><td class="n">${dur(r.started_at, r.finished_at)}</td></tr>`).join("");
+  $("sbx").innerHTML = s.sandboxes.length ? s.sandboxes.map((x) => `<div class="mute">${esc(x.id)} · ${x.stopped_at ? "stopped (" + esc(x.note || "") + ")" : "live"} · made ${esc(new Date(x.created_at).toLocaleTimeString())}</div>`).join("") + `<p><button class="ghost" id="stopall">Stop live sandboxes</button></p>` : `<span class="mute">None yet.</span>`;
+  const b = $("stopall"); if (b) b.onclick = async () => { await post("api/sandboxes/stop"); state(); };
+  spend(s.spend);
+  if (sel) show(sel);
+}
+function spend(sp) {
+  const t = sp.today;
+  $("spend").innerHTML = `<div><b>${t.total.toFixed(1)}</b> credits today (UTC) <span class="mute">· LLM ${t.llm.toFixed(1)} · sandbox ${t.sandbox.toFixed(1)} · no limit</span></div>
+    <table style="margin-top:10px"><thead><tr><th>Last 7 days</th><th class="n">Runs</th><th class="n">Credits</th></tr></thead><tbody>
+    ${sp.days.map((x) => `<tr><td>${esc(x.day)}</td><td class="n">${x.runs}</td><td class="n">${Number(x.credits || 0).toFixed(1)}</td></tr>`).join("") || `<tr><td class="mute" colspan="3">No runs yet.</td></tr>`}
+    ${sp.people.map((x) => `<tr><td class="mute">${esc(x.who)}</td><td class="n">${x.runs}</td><td class="n">${Number(x.credits || 0).toFixed(1)}</td></tr>`).join("")}
+    </tbody></table><div class="mute" style="margin-top:6px">1 credit = 1 US cent. Sandbox time is estimated at ${Number(sp.sandboxCreditsPerHour).toFixed(0)} credits per hour when Graphed reports no bill.</div>`;
+}
+// ---------- setup guide ----------
+function guide(s) {
+  const g = s.guide, ok = Object.fromEntries(s.setup.map((x) => [x.key, x.ok]));
+  const slackDone = ok.slack_bot && ok.slack_socket;
+  const allDone = slackDone && ok.cli && ok.storage && ok.site;
+  if (guideShown === null) guideShown = !allDone;
+  $("setup").hidden = !guideShown;
+  if (typing) return; // do not redraw while someone types a token or the website
+  const key = JSON.stringify([g, s.setup]);
+  if (key === guideKey) return; // nothing changed: keep the page (and its scroll place) as it is
+  guideKey = key;
+  // only what the install left open is shown here; the rest the install (or the coding agent) did
+  const pre = ["storage", "site", "cli"].map((k) => s.setup.find((x) => x.key === k)).filter((x) => !x.ok);
+  $("prior").hidden = !pre.length;
+  $("prior").innerHTML = pre.map((x) => `<span class="no">✗ ${esc(x.label)}</span> <span class="mute">(${esc(x.how)})</span>`).join("");
+  const handle = esc(g.handle), app = esc(g.appName);
+  // a web link to the Slack page for this step: this app's own page once its ID is known, else Your Apps
+  const slackPage = (page, label) => g.appId
+    ? `<a class="btn ghost" href="https://api.slack.com/apps/${esc(g.appId)}/${page}" target="_blank" rel="noopener">${label} ↗</a>`
+    : `<a class="btn ghost" href="https://api.slack.com/apps" target="_blank" rel="noopener">Open Your Apps ↗</a> <span class="mute">then click <b>${app}</b>.</span>`;
+  // one sub-step: a letter, what to do, a note, Slack's screen (the button to press marked in red), then a paste box
+  const sub = (letter, what, note, img, extra = "") => `<div class="sub"><span class="letter${letter ? "" : " blank"}">${letter}</span><div class="side-text"><p>${what}</p>${note ? `<p class="mute">${note}</p>` : ""}</div>${img ? `<a class="side-shot" href="${img}?v=${g.assetV}" target="_blank" rel="noopener"><img class="shot" src="${img}?v=${g.assetV}" alt=""></a>` : ""}${extra ? `<div class="after">${extra}</div>` : ""}</div>`;
+  const step = (n, done, title, body) => `<li class="${done ? "done" : ""}"><div class="num">${done ? "✓" : n}</div><div><h3>${title}</h3>${body}</div></li>`;
+  const pageTokens = g.tokens !== "secrets";
+  const botBox = pageTokens
+    ? `<div class="paste"><input type="password" id="bot" placeholder="${g.botSaved ? "Saved. Paste again only to change it." : "Paste the Bot User OAuth Token (xoxb-…)"}" autocomplete="off"><button id="savebot">Save</button></div>
+       <div id="botmsg" class="${g.botSaved ? "okmsg" : "mute"}">${g.botSaved ? `✓ Saved${g.team ? ` (${esc(g.team)})` : ""}. Go on with step 4.` : "Save checks the token with Slack."}</div>`
+    : "";
+  const appBox = pageTokens
+    ? `<div class="paste"><input type="password" id="apptok" placeholder="Paste the app-level token (xapp-…)" autocomplete="off"><button id="savetok">Connect</button></div><div id="tokmsg" class="mute">Connect checks the token with Slack and connects at once.</div>`
+    : `<p class="okmsg">The tokens are set as project secrets.</p>`;
+  const bot = slackDone || g.botSaved;
+  $("guide").innerHTML = (slackDone
+    ? [step(1, true, `Connected to Slack${g.team ? ` (${esc(g.team)})` : ""}`, `<p>Send <b>@${handle}</b> a direct message, or add it to a channel with <code>/invite @${handle}</code>.</p>${g.firstSlackAnswer ? `<p class="okmsg">It has answered in Slack. You are set up.</p>` : ""}`)]
+    : [
+    step(1, bot, "Create the Slack app",
+      `<p><a class="btn" href="${esc(g.manifestUrl)}" target="_blank" rel="noopener">Create the Slack app</a> <span class="mute">${app} (@${handle}), everything filled in</span></p>
+       ${sub("", "In Slack, pick your workspace at the bottom, press <b>Next</b>, then <b>Create</b>.", "", "guide/1-workspace.png")}`),
+    step(2, bot, "Install it",
+      `<p>${slackPage("install-on-team", "Open Install App")}</p>
+       ${sub("", "Press <b>Install to</b> <i>your workspace</i>, then <b>Allow</b>.", "If a welcome box shows first, press <b>Got It</b>.", "guide/3-install.png")}`),
+    step(3, bot, "Paste the bot token",
+      `${g.tokenProblem ? `<p class="warnmsg">${esc(g.tokenProblem)}</p>` : ""}${sub("", "On the same page, press <b>Copy</b> next to <b>Bot User OAuth Token</b>, paste it here, press <b>Save</b>.", "", "guide/5-bot-token.png", botBox)}`),
+    step(4, false, "Make and paste the app-level token",
+      `<p>${slackPage("general", "Open Basic Information")}</p>
+       ${sub("a", "Scroll to <b>App-Level Tokens</b> and press <b>Generate Token and Scopes</b>.", "", "guide/6-app-token.png")}
+       ${sub("b", "Name it <code>socket</code>, press <b>Add Scope</b> → <code>connections:write</code>, press <b>Generate</b>.", "", "guide/7-app-token-dialog.png")}
+       ${sub("c", "Press <b>Copy</b>, paste it here, press <b>Connect</b>.", "", "guide/7b-app-token-copy.png", appBox)}`),
+  ]).join("");
+  for (const id of ["bot", "apptok", "website"]) {
+    const el = $(id);
+    if (el) { el.onfocus = () => (typing = true); el.onblur = () => setTimeout(() => (typing = Boolean(($("bot")?.value || "") + ($("apptok")?.value || "") + ($("website")?.value || ""))), 0); }
+  }
+  const sb = $("savebot");
+  if (sb) sb.onclick = async () => {
+    $("botmsg").className = "mute"; $("botmsg").textContent = "Checking with Slack…";
+    const r = await post("api/setup/slack-bot", { botToken: $("bot").value });
+    const j = await r.json();
+    if (!r.ok) { $("botmsg").className = "warnmsg"; $("botmsg").textContent = j.error || "Could not save."; return; }
+    $("bot").value = ""; $("botmsg").className = "okmsg"; $("botmsg").textContent = `✓ Saved${j.team ? ` (${j.team})` : ""}. Go on with step d.`;
+    typing = Boolean($("apptok")?.value); guideKey = ""; state();
+  };
+  const st = $("savetok");
+  if (st) st.onclick = async () => {
+    $("tokmsg").className = "mute"; $("tokmsg").textContent = "Checking with Slack…";
+    const r = await post("api/setup/slack", { botToken: $("bot").value, appToken: $("apptok").value });
+    const j = await r.json();
+    if (!r.ok) { $("tokmsg").className = "warnmsg"; $("tokmsg").textContent = j.error || "Could not save."; return; }
+    typing = false; $("tokmsg").className = "okmsg"; $("tokmsg").textContent = `Connected to ${j.team || "Slack"}.`;
+    setTimeout(state, 2500);
+  };
+  const wm = $("writemem");
+  if (wm) wm.onclick = async () => {
+    const r = await post("api/setup/memory", { website: $("website").value });
+    const j = await r.json();
+    if (!r.ok) { $("memmsg").className = "warnmsg"; $("memmsg").textContent = j.error || "Could not start."; return; }
+    typing = false; sel = j.id; state();
+  };
+}
+$("hideguide").onclick = () => { guideShown = false; $("setup").hidden = true; };
+$("showguide").onclick = () => { guideShown = true; typing = false; guideKey = ""; state(); };
+
+async function show(id) {
+  sel = id;
+  const r = await fetch("api/runs/" + encodeURIComponent(id)).then((x) => x.json());
+  $("detail").innerHTML = `<div class="st ${esc(r.status)}">${esc(r.status)} · ${Number(r.step_count) || 0} steps · ${dur(r.started_at, r.finished_at)}${credits(r) ? " · " + credits(r) + " credits" : ""}</div>
+    <pre>${esc(r.prompt)}</pre>
+    ${r.result ? `<div class="mute">Answer</div><pre>${esc(r.result)}</pre>` : ""}
+    ${r.error ? `<div class="mute">Error</div><pre>${esc(r.error)}</pre>` : ""}
+    ${(r.out_files || []).length ? `<div class="mute">Files: ${r.out_files.map((f) => esc(f.name)).join(", ")}</div>` : ""}
+    ${r.ui ? `<div class="mute">Card (shown in Slack as blocks)</div><pre>${esc(JSON.stringify(r.ui, null, 1))}</pre>` : ""}
+    <div class="mute" style="margin-top:8px">Steps</div><div class="steps">${(r.steps || []).map((s) => `<div>› ${esc(s.text)}</div>`).join("")}</div>
+    ${["queued", "starting", "running"].includes(r.status) ? `<p><button class="ghost" id="cx">Stop this run</button></p>` : ""}`;
+  const cx = $("cx"); if (cx) cx.onclick = () => post(`api/runs/${encodeURIComponent(id)}/cancel`);
+}
+$("runs").onclick = (e) => { const tr = e.target.closest("tr.r"); if (tr) { show(tr.dataset.id); state(); } };
+$("go").onclick = async () => {
+  const prompt = $("q").value.trim(); if (!prompt) return;
+  const res = await post("api/ask", { prompt, continue: $("cont").checked ? sel : null });
+  const r = await res.json();
+  $("askerr").textContent = res.ok ? "" : r.error || "Could not start the run.";
+  if (res.ok) $("q").value = "";
+  if (r.id) { sel = r.id; } state();
+};
+async function brain() {
+  const b = await fetch("api/brain").then((r) => r.json());
+  $("brain").innerHTML = `<pre>${esc(b.claudeMd || "(empty)")}</pre><div class="mute">${b.files.map((f) => esc(f.path)).join(" · ")}</div>`;
+}
+state(); brain(); setInterval(state, 4000); setInterval(brain, 60000);
+</script>
+</body>
+</html>
