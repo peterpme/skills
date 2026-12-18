@@ -5,9 +5,9 @@
   "description": "Personal agent skills",
   "scripts": {
     "sync": "node scripts/sync-skills.mjs",
-    "list": "DISABLE_TELEMETRY=1 npx -y skills@1.7.6 list --global",
-    "eval": "node evals/run.mjs",
-    "release": "git diff --quiet && [ \"$(git branch --show-current)\" = main ] && npm version patch -m 'Release skills %s' && git push --follow-tags && npm run sync",
-    "setup": "node scripts/setup.mjs"
+    "check": "node --check scripts/sync-skills.mjs && node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "yaml": "2.9.1"
   }
 }

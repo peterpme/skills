@@ -2,6 +2,7 @@
 name: llp-super-refine
 description: "Use when Peter types /llp-super-refine or wants a Draft or Review LLP refined until two model families independently mark the same revision READY: rounds of blind reviews and revisions with a bounded stop rule. For a single review round, use llp-review."
 source: ccheever/llp@v0.5.2
+disable-model-invocation: true
 ---
 
 # llp-super-refine
@@ -10,7 +11,7 @@ source: ccheever/llp@v0.5.2
 <!-- @ref https://github.com/ccheever/llp/blob/v0.5.2/llp/0000-linked-literate-programming.explainer.md#review-honesty — honesty rules and the formal-loop authorization sentence -->
 <!-- @ref https://github.com/ccheever/llp/blob/v0.5.2/llp/0005-rfc-process.guide.md#review-artifacts — artifact and provenance format -->
 
-The applying counterpart to `llp-review`: an orchestrating loop that revises the document between rounds and applies exactly one pre-authorized status transition. Invoke as `/llp-super-refine <targets...> [--rounds N] [--reviser orchestrator|<family|model>|each] [--claude <model@effort>] [--external <runner:model@effort>]`. Defaults: converge within the round budget; the orchestrating session revises. **Model defaults unless otherwise specified (Peter's override of LLP 0010.001 §Current instantiation):** author/reviser = the `llp-author` row of `~/skills/global/models.tsv`; reviewer families = its `llp-reviewer-gpt` row (verify the effort header in the run log) and a fresh Claude session on its `llp-reviewer-claude` row that edited no revision of the target (LLP 0005's two families: a non-Claude model, and a Claude model in a session that did not author the draft).
+The applying counterpart to `llp-review`: an orchestrating loop that revises the document between rounds and applies exactly one pre-authorized status transition. Invoke as `/llp-super-refine <targets...> [--rounds N] [--reviser orchestrator|<family|model>|each] [--claude <model@effort>] [--external <runner:model@effort>]`. Defaults: converge within the round budget; the orchestrating session revises. **Model defaults unless otherwise specified (Peter's override of LLP 0010.001 §Current instantiation):** author/reviser = Claude Opus 5.5 at medium effort; reviewers = Codex GPT-6.2 Sol at high effort (verify the effort header in the run log) and a fresh Claude Opus 5.5 session at medium effort that edited no revision of the target (LLP 0005's two families: a non-Claude model, and a Claude model in a session that did not author the draft).
 
 ## Trigger
 

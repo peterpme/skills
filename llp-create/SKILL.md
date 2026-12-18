@@ -2,6 +2,7 @@
 name: llp-create
 description: "Use when writing a new LLP (spec, plan, explainer or sub-LLP) or turning an RFC into one: picks the next number and filename, or extends the LLP that already covers the topic."
 source: ccheever/llp@v0.5.2
+disable-model-invocation: true
 ---
 
 # llp-create

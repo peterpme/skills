@@ -2,6 +2,7 @@
 name: llp-review
 description: Run the LLP 0005 review loop for an LLP document — orchestrate reviews from other model families, write one provenance-tracked artifact per review actually received under llp/reviews/, and never fabricate a review or accept on the author's behalf. Review intensity scales with stakes; the author decides when it's enough.
 source: ccheever/llp@v0.5.2
+disable-model-invocation: true
 ---
 
 # llp-review

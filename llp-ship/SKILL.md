@@ -2,6 +2,7 @@
 name: llp-ship
 description: "Use when Peter types /llp-ship or hands over decided work to build and land in an LLP repo: Linear tickets, ticket files, tasks, or an accepted LLP (\"it's accepted, implement it\"). Builds in worktrees, integrates, verifies, delivers."
 source: ccheever/llp@v0.5.2
+disable-model-invocation: true
 ---
 
 # llp-ship

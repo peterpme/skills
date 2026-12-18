@@ -1,13 +1,6 @@
 name: CI
 
-# One check: a PR may not grow global/AGENTS.md, and the hooks and helpers in bin/ must pass
-# their cases (tests/<name>/run). Lines added must not exceed
-# lines removed unless the PR body has a line "Why more lines: <reason>".
-# "edited" is in the trigger list so fixing the body re-runs the check.
-# Pull requests only: a push to main has no body to read.
-on:
-  pull_request:
-    types: [opened, synchronize, reopened, edited]
+on: [push, pull_request]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -17,33 +10,15 @@ permissions:
   contents: read
 
 jobs:
-  agents-md-budget:
-    name: agents-md-budget
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: scripts/agents-md-budget "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
-      - name: turn-check cases
-        run: tests/turn-check/run
-      - name: scheduled-allow cases
-        run: tests/scheduled-allow/run
-      - name: tool-guard and model-guard cases
-        run: tests/tool-guard/run
-      - name: coordinator-guard cases
-        run: tests/coordinator-guard/run
-      - name: scheduled-models cases
-        run: tests/scheduled-models/run
-      - name: pr-dupes cases
-        run: tests/pr-dupes/run
-      - name: sync-skills cases
-        run: tests/sync-skills/run
-      - name: disk-clean cases
-        run: tests/disk-clean/run
-      - name: disk-clean low-disk cases
-        run: tests/disk-clean/low-disk
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run check

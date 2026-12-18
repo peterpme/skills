@@ -2,6 +2,7 @@
 name: llp-maintain
 description: "Use when LLP docs and code may have drifted: before a PR in an LLP repo, when a doc disagrees with code, or to audit @refs, rename or retire an LLP, or curate llp/current. Proposes fixes, never applies them."
 source: ccheever/llp@v0.5.2
+disable-model-invocation: true
 ---
 
 # llp-maintain
