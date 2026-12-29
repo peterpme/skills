@@ -26,6 +26,12 @@ Sync links [global agent instructions](global/AGENTS.md) into Claude Code, Codex
 
 Edits are live through the links. Run `npm run sync` after adding or removing a skill. To sync after Git merges and rewrites, run `git config --local core.hooksPath .githooks` from the checkout.
 
+## Unlinked: Drafts
+
+Draft skills kept here to review before linking. Sync does not link anything in `unlinked/`.
+
+- [autoresearch](unlinked/autoresearch/SKILL.md) runs a bounded, hypothesis-driven measure-change-measure loop with a zero-dependency runner script.
+
 ## Unlinked: Kit Langton's skills
 
 Eight skills by Kit Langton, downloaded from [skills.kitlangton.com](https://skills.kitlangton.com) on 2026-12-28 and kept here to explore. Sync does not link anything in `unlinked/`.
