@@ -1,10 +1,6 @@
 # Personal agent skills
 
-Fifteen manual-only skills.
-
-## Linked Literate Programming
-
-Seven skills for [Linked Literate Programming](https://github.com/ccheever/llp), based on v0.5.2.
+Seven manual-only skills for [Linked Literate Programming](https://github.com/ccheever/llp), based on v0.5.2.
 
 - [llp-adopt](llp-adopt/SKILL.md) installs LLP in a project.
 - [llp-orient](llp-orient/SKILL.md) finds the decisions governing a task.
@@ -13,21 +9,6 @@ Seven skills for [Linked Literate Programming](https://github.com/ccheever/llp),
 - [llp-review](llp-review/SKILL.md) records reviews of an LLP document.
 - [llp-super-refine](llp-super-refine/SKILL.md) revises an LLP through independent reviews.
 - [llp-ship](llp-ship/SKILL.md) implements and delivers decided work in an LLP project.
-
-## Kit Langton's skills
-
-Eight skills by Kit Langton, downloaded from [skills.kitlangton.com](https://skills.kitlangton.com) on 2026-12-28 and set to manual-only.
-
-- [swarm](swarm/SKILL.md) runs parallel cheap workers, then one strong synthesis pass.
-- [api-design](api-design/SKILL.md) designs or audits an API or module boundary.
-- [simplify](simplify/SKILL.md) removes unnecessary concepts, state, and indirection.
-- [first-principles](first-principles/SKILL.md) finds where an apparent limit really lives.
-- [decisions](decisions/SKILL.md) walks through open decisions one per message.
-- [catch-up](catch-up/SKILL.md) gives a short plain-English status summary.
-- [pr-brief](pr-brief/SKILL.md) summarizes one PR or branch on one screen.
-- [effect](effect/SKILL.md) guides production TypeScript with Effect v4.
-
-## Use
 
 Invoke a skill explicitly, for example with `/llp-orient`.
 
@@ -44,6 +25,19 @@ Sync links skills into Claude Code, Codex, Pi, Grok, the shared `~/.agents/skill
 Sync links [global agent instructions](global/AGENTS.md) into Claude Code, Codex, Pi, Grok, and installed OpenCode. It backs up conflicting files under `~/.local/state/personal-skills/backups/` and removes dangling links it owns.
 
 Edits are live through the links. Run `npm run sync` after adding or removing a skill. To sync after Git merges and rewrites, run `git config --local core.hooksPath .githooks` from the checkout.
+
+## Unlinked: Kit Langton's skills
+
+Eight skills by Kit Langton, downloaded from [skills.kitlangton.com](https://skills.kitlangton.com) on 2026-12-28 kept here to explore. Sync does not link anything in `unlinked/`.
+
+- [swarm](unlinked/kit-langton/swarm/SKILL.md) runs parallel cheap workers, then one strong synthesis pass.
+- [api-design](unlinked/kit-langton/api-design/SKILL.md) designs or audits an API or module boundary.
+- [simplify](unlinked/kit-langton/simplify/SKILL.md) removes unnecessary concepts, state, and indirection.
+- [first-principles](unlinked/kit-langton/first-principles/SKILL.md) finds where an apparent limit really lives.
+- [decisions](unlinked/kit-langton/decisions/SKILL.md) walks through open decisions one per message.
+- [catch-up](unlinked/kit-langton/catch-up/SKILL.md) gives a short plain-English status summary.
+- [pr-brief](unlinked/kit-langton/pr-brief/SKILL.md) summarizes one PR or branch on one screen.
+- [effect](unlinked/kit-langton/effect/SKILL.md) guides production TypeScript with Effect v4.
 
 ## Verify changes
 
