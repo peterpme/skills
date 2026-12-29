@@ -28,7 +28,7 @@ Edits are live through the links. Run `npm run sync` after adding or removing a 
 
 ## Unlinked: Kit Langton's skills
 
-Eight skills by Kit Langton, downloaded from [skills.kitlangton.com](https://skills.kitlangton.com) on 2026-12-28 kept here to explore. Sync does not link anything in `unlinked/`.
+Eight skills by Kit Langton, downloaded from [skills.kitlangton.com](https://skills.kitlangton.com) on 2026-12-28 and kept here to explore. Sync does not link anything in `unlinked/`.
 
 - [swarm](unlinked/kit-langton/swarm/SKILL.md) runs parallel cheap workers, then one strong synthesis pass.
 - [api-design](unlinked/kit-langton/api-design/SKILL.md) designs or audits an API or module boundary.
